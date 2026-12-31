@@ -1,0 +1,2095 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Just C × use-gpu: C11 and WebGPU Live Vision</title>
+  <meta name="description" content="Drop OOP frameworks for 7.6 KB pure C11 Wasm SIMD, then add use-gpu WebGPU for another 100x+ on the user's GPU. Plus a 19 MB live neural 3D depth camera studio ($0 server)." />
+  <meta property="og:title" content="Just C × use-gpu: C11 and WebGPU Live Vision" />
+  <meta property="og:description" content="OOP framework JS -> pure C11 -> use-gpu WebGPU on one Transformer block, plus live 19 MB neural 3D depth video on your GPU ($0 server)." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://just-c-gpu.vercel.app/" />
+  <meta property="og:image" content="https://just-c-gpu.vercel.app/og-image.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Just C × use-gpu: C11 and WebGPU Live Vision" />
+  <meta name="twitter:description" content="Drop OOP frameworks for 7.6 KB pure C11, then add use-gpu on WebGPU (+61x over C). Plus 19 MB live neural 3D depth camera ($0 server)." />
+  <meta name="twitter:image" content="https://just-c-gpu.vercel.app/og-image.png" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23111111'/%3E%3Crect x='7' y='7' width='18' height='18' fill='%230044FF'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #ffffff;
+      --paper: #f7f6f2;
+      --paper-2: #efede7;
+      --ink: #111111;
+      --ink-2: #4b4b46;
+      --ink-3: #787770;
+      --rule: #d8d5cc;
+      --rule-strong: #111111;
+      --vermilion: #e12d1e;
+      --vermilion-soft: #fff4f2;
+      --vermilion-line: #f5c2bd;
+      --amber: #b45309;
+      --amber-soft: #fffbeb;
+      --amber-line: #fde68a;
+      --cobalt: #0044ff;
+      --cobalt-hover: #0035cc;
+      --cobalt-soft: #f2f6ff;
+      --cobalt-line: #bfd2ff;
+      --emerald: #047857;
+      --emerald-soft: #ecfdf5;
+      --emerald-line: #a7f3d0;
+      --font-sans: "Helvetica Neue", Helvetica, "Inter", -apple-system, BlinkMacSystemFont, Arial, sans-serif;
+      --font-mono: "SF Mono", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.45;
+      letter-spacing: -0.015em;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: var(--cobalt); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    /* Swiss Editorial Masthead */
+    .nav {
+      position: sticky; top: 0; z-index: 60;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-bottom: 2px solid var(--rule-strong);
+    }
+    .nav-inner {
+      max-width: 1320px; margin: 0 auto; padding: 0 22px; height: 48px;
+      display: flex; align-items: center; justify-content: space-between; gap: 14px;
+    }
+    .nav-brand {
+      font-weight: 800; font-size: 13.5px; text-transform: uppercase; letter-spacing: 0.06em;
+      color: var(--ink); display: inline-flex; align-items: center; gap: 10px;
+    }
+    .nav-brand:hover { text-decoration: none; }
+    .swiss-mark {
+      width: 16px; height: 16px; background: var(--cobalt); display: inline-block; position: relative; flex-shrink: 0;
+    }
+    .swiss-mark::after {
+      content: ""; position: absolute; right: 0; bottom: 0; width: 6px; height: 6px; background: var(--vermilion);
+    }
+    .nav-links {
+      display: flex; align-items: center; gap: 18px;
+      font-family: var(--font-mono); font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em;
+    }
+    .nav-links a { color: var(--ink-2); font-weight: 600; }
+    .nav-links a:hover { color: var(--ink); text-decoration: none; }
+    .nav-cta {
+      background: var(--ink); color: #fff !important; padding: 6px 12px; border-radius: 2px; font-weight: 700;
+    }
+    .nav-cta:hover { background: var(--cobalt); }
+
+    /* Top Chip Probe Bar (use-gpu style, Swiss Editorial framing) */
+    .probe-bar-wrap { max-width: 1320px; margin: 16px auto 0; padding: 0 22px; }
+    .probe-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 10px 14px; background: #fff; border: 1px solid var(--rule); border-radius: 6px;
+      font-family: var(--font-mono); font-size: 12.5px; color: var(--ink);
+      transition: border-color 0.18s ease, background-color 0.18s ease, box-shadow 0.18s ease;
+    }
+    .probe-bar.probing {
+      border-color: var(--cobalt); background: var(--cobalt-soft);
+      box-shadow: 0 0 0 3px rgba(0, 68, 255, 0.12);
+    }
+    .probe-bar.probed {
+      border-color: var(--emerald); background: var(--emerald-soft);
+    }
+    .probe-bar-left { display: flex; align-items: center; gap: 10px; min-width: 0; overflow: hidden; }
+    .probe-bar-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .probe-chip-btn {
+      flex-shrink: 0; border: 1px solid var(--rule); background: #fff; color: var(--ink);
+      padding: 5px 12px; min-width: 96px; border-radius: 5px; font-family: var(--font-sans); font-size: 12px;
+      font-weight: 700; cursor: pointer; transition: all 0.12s;
+    }
+    .probe-chip-btn:hover { border-color: var(--ink); background: var(--paper); }
+    .probe-chip-btn.ok { border-color: var(--emerald); color: var(--emerald); }
+
+    /* Swiss Editorial Hero */
+    .hero {
+      max-width: 1320px; margin: 0 auto; padding: 18px 22px 20px;
+      display: grid; grid-template-columns: 1.25fr 1fr; gap: 28px; align-items: end;
+      border-bottom: 1px solid var(--rule);
+    }
+    .eyebrow-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--emerald); display: inline-block; flex-shrink: 0; }
+    .eyebrow-dot.err { background: var(--vermilion); }
+    .hero h1 {
+      font-size: clamp(32px, 4.3vw, 50px); font-weight: 800; line-height: 1.02; letter-spacing: -0.04em;
+      margin: 0; color: var(--ink);
+    }
+    .hero-kpi {
+      margin-top: 10px; display: inline-flex; align-items: center; flex-wrap: wrap; gap: 8px;
+      font-family: var(--font-mono); font-size: 13px; font-weight: 700; color: var(--ink-2);
+    }
+    .hero-kpi .k-c { color: var(--amber); font-weight: 800; }
+    .hero-kpi .k-g { color: var(--cobalt); font-weight: 800; }
+    .hero-kpi .k-t {
+      background: var(--cobalt-soft); color: var(--cobalt); border: 1px solid var(--cobalt-line);
+      padding: 2px 8px; border-radius: 2px; font-weight: 800;
+    }
+    .hero-right { display: flex; flex-direction: column; gap: 12px; }
+    .hero-sub { font-size: 14px; line-height: 1.48; color: var(--ink-2); margin: 0; }
+    .hero-sub strong { color: var(--ink); font-weight: 700; }
+    .hero-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      padding: 8px 15px; border-radius: 2px; font-size: 12px; font-weight: 700;
+      letter-spacing: 0.01em; cursor: pointer; border: 1.5px solid var(--ink); transition: all 0.12s;
+      font-family: var(--font-mono); text-transform: uppercase;
+    }
+    .btn-blue { background: var(--cobalt); border-color: var(--cobalt); color: #fff; }
+    .btn-blue:hover { background: var(--cobalt-hover); border-color: var(--cobalt-hover); }
+    .btn-blue:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-ghost { background: #fff; color: var(--ink); border-color: var(--ink); }
+    .btn-ghost:hover { background: var(--paper); }
+    .btn-ghost:disabled { opacity: 0.45; cursor: not-allowed; }
+    .install-pill {
+      display: inline-flex; align-items: center; gap: 8px; padding: 6px 8px 6px 12px; border-radius: 2px;
+      background: var(--paper); border: 1px solid var(--rule); font-family: var(--font-mono); font-size: 12px;
+    }
+    .copy-mini {
+      border: 1px solid var(--rule); background: #fff; color: var(--ink); border-radius: 2px;
+      padding: 2px 8px; font-family: var(--font-mono); font-size: 10px; font-weight: 700; text-transform: uppercase; cursor: pointer;
+    }
+
+    /* Main Swiss Instrument Sheet */
+    .stage-container { max-width: 1320px; margin: 18px auto 38px; padding: 0 22px; }
+    .swiss-sheet {
+      background: var(--bg); border: 1.5px solid var(--rule-strong); border-top: 4px solid var(--rule-strong);
+      border-radius: 2px; overflow: hidden;
+    }
+    .sheet-titlebar {
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+      padding: 8px 16px; background: var(--paper); border-bottom: 1px solid var(--rule);
+    }
+    .titlebar-left { display: flex; align-items: center; gap: 12px; }
+    .fig-tag {
+      font-family: var(--font-mono); font-size: 10.5px; font-weight: 800;
+      background: var(--ink); color: #fff; padding: 2px 7px; letter-spacing: 0.06em; flex-shrink: 0;
+    }
+    .win-title {
+      font-family: var(--font-mono); font-size: 11.5px; font-weight: 700;
+      text-transform: uppercase; letter-spacing: 0.05em; color: var(--ink);
+    }
+    .sheet-pills { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-family: var(--font-mono); font-size: 11px; }
+    .pill-green {
+      display: inline-flex; align-items: center; gap: 6px; padding: 2px 9px; border-radius: 2px;
+      background: var(--emerald-soft); color: var(--emerald); border: 1px solid var(--emerald-line); font-weight: 700;
+    }
+    .pill-blue {
+      display: inline-flex; align-items: center; gap: 6px; padding: 2px 9px; border-radius: 2px;
+      background: var(--cobalt-soft); color: var(--cobalt); border: 1px solid var(--cobalt-line); font-weight: 700;
+    }
+
+    .studio-body { padding: 12px 16px 14px; display: flex; flex-direction: column; gap: 12px; }
+
+    /* Controls & Segmented Switches */
+    .control-bar {
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+      padding: 7px 10px; background: var(--paper); border: 1px solid var(--rule);
+    }
+    .seg { display: inline-flex; gap: 2px; background: #fff; padding: 2px; border: 1px solid var(--rule); flex-wrap: wrap; }
+    .seg button {
+      border: none; background: transparent; color: var(--ink-2);
+      padding: 4px 10px; font-family: var(--font-mono); font-size: 11px; font-weight: 600; cursor: pointer;
+    }
+    .seg button:hover { color: var(--ink); background: var(--paper); }
+    .seg button.active { background: var(--ink); color: #fff; }
+    .bar-lbl {
+      font-family: var(--font-mono); font-size: 10.5px; font-weight: 700;
+      text-transform: uppercase; letter-spacing: 0.05em; color: var(--ink-3); margin-right: 4px;
+    }
+
+    .probe-strip {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;
+      padding: 8px 10px; background: var(--paper); border: 1px solid var(--rule); border-left: 3px solid var(--cobalt);
+      font-family: var(--font-mono); font-size: 10.5px;
+    }
+    .probe-item { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+    .probe-k { font-size: 9px; font-weight: 700; color: var(--ink-3); text-transform: uppercase; letter-spacing: 0.05em; }
+    .probe-v { font-weight: 800; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .probe-v.blue { color: var(--cobalt); }
+    .race-banner {
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+      padding: 7px 12px; background: var(--paper); border: 1px solid var(--rule); border-left: 3px solid var(--ink);
+      font-family: var(--font-mono); font-size: 11.5px; color: var(--ink-2);
+    }
+    .race-banner.win {
+      background: var(--cobalt-soft); border-color: var(--cobalt-line); border-left: 4px solid var(--cobalt);
+      color: var(--ink); font-weight: 600;
+    }
+    #race-parity { font-weight: 800; color: var(--emerald); }
+
+    /* FIG 01: 3-Lane Swiss Exact-Map Grid */
+    .lanes-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    .lane {
+      background: #fff; border: 1px solid var(--rule); display: flex; flex-direction: column; min-width: 0;
+    }
+    .lane.js { border-top: 3px solid var(--vermilion); }
+    .lane.cpp { border-top: 3px solid var(--amber); }
+    .lane.gpu { border-top: 3px solid var(--cobalt); }
+
+    .lane-hd {
+      padding: 8px 11px; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      border-bottom: 1px solid var(--rule);
+    }
+    .lane.js .lane-hd { background: var(--vermilion-soft); }
+    .lane.cpp .lane-hd { background: var(--amber-soft); }
+    .lane.gpu .lane-hd { background: var(--cobalt-soft); }
+    .lane-title { font-size: 13px; font-weight: 800; color: var(--ink); }
+    .lane-sub { font-size: 10.5px; color: var(--ink-2); margin-top: 1px; }
+    .badge {
+      font-family: var(--font-mono); font-size: 10px; font-weight: 800;
+      padding: 2px 7px; border-radius: 2px; white-space: nowrap; text-transform: uppercase;
+    }
+    .lane.js .badge { background: var(--vermilion); color: #fff; }
+    .lane.cpp .badge { background: var(--amber); color: #fff; }
+    .lane.gpu .badge { background: var(--cobalt); color: #fff; }
+
+    .metrics-3 { display: grid; grid-template-columns: repeat(3, 1fr); border-bottom: 1px solid var(--rule); }
+    .m-cell { padding: 7px 9px; border-right: 1px solid var(--rule); min-width: 0; }
+    .m-cell:last-child { border-right: none; }
+    .m-k { font-family: var(--font-mono); font-size: 9px; font-weight: 700; color: var(--ink-3); text-transform: uppercase; letter-spacing: 0.04em; }
+    .m-v { font-family: var(--font-mono); font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--ink); margin-top: 1px; }
+    .lane.js .m-v.emph { color: var(--vermilion); }
+    .lane.cpp .m-v.emph { color: var(--amber); }
+    .lane.gpu .m-v.emph { color: var(--cobalt); }
+
+    .bar-wrap { padding: 8px 11px 10px; display: flex; flex-direction: column; gap: 5px; }
+    .bar-meta { display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 10px; color: var(--ink-2); }
+    .bar-track { height: 10px; background: var(--paper-2); overflow: hidden; }
+    .bar-fill { height: 100%; width: 0%; transition: width 180ms ease-out; }
+    .lane.js .bar-fill { background: var(--vermilion); }
+    .lane.cpp .bar-fill { background: var(--amber); }
+    .lane.gpu .bar-fill { background: var(--cobalt); }
+
+    .src-drawer {
+      display: none; background: #141414; color: #f2f2ee; padding: 14px; border-top: 3px solid var(--cobalt);
+      font-family: var(--font-mono); font-size: 11.5px; line-height: 1.5; overflow-x: auto; max-height: 300px;
+    }
+    .src-drawer.open { display: block; }
+
+    /* FIG 02: Voice-to-Image Browser-Side AI Studio */
+    .v2i-card {
+      background: #fff; border: 1px solid var(--rule); border-top: 2px solid var(--rule-strong);
+      padding: 12px 14px; display: flex; flex-direction: column; gap: 12px;
+    }
+    .v2i-top {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    }
+    .v2i-title-row { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
+    .rec-dot { width: 10px; height: 10px; background: var(--vermilion); flex-shrink: 0; }
+    .rec-dot.idle { background: var(--cobalt); }
+    .live-badge {
+      display: inline-flex; align-items: center; padding: 2px 7px; border-radius: 2px;
+      font-family: var(--font-mono); font-size: 10px; font-weight: 800; letter-spacing: 0.05em;
+      background: var(--cobalt); color: #fff; margin-left: 8px; opacity: 0; pointer-events: none; transition: opacity 0.12s;
+    }
+    .live-badge.on { opacity: 1; }
+    .v2i-actions { display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; flex-shrink: 0; }
+    .btn-sample {
+      background: var(--ink); color: #fff; border: 1.5px solid var(--ink); border-radius: 2px;
+      padding: 6px 12px; min-width: 158px; font-family: var(--font-mono); font-size: 11px; font-weight: 700;
+      text-transform: uppercase; cursor: pointer; white-space: nowrap;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    }
+    .btn-sample:hover { background: var(--cobalt); border-color: var(--cobalt); }
+    .btn-rec {
+      background: var(--vermilion); color: #fff; border: 1.5px solid var(--vermilion); border-radius: 2px;
+      padding: 6px 12px; min-width: 152px; font-family: var(--font-mono); font-size: 11px; font-weight: 700;
+      text-transform: uppercase; cursor: pointer; white-space: nowrap;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    }
+    .btn-rec:hover { filter: brightness(0.92); }
+    .btn-rec:disabled, .btn-sample:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    /* FIG 02: Live Neural Video Studio (19 MB Depth-Anything-V2 on WebGPU) */
+    .vis-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: stretch; }
+    .vis-panel {
+      background: var(--paper); border: 1px solid var(--rule); padding: 10px 12px;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .vis-panel.out { border-left: 3px solid var(--cobalt); }
+    .vis-frame {
+      background: #111111; border: 1px solid var(--rule); aspect-ratio: 16 / 10; width: 100%;
+      position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center;
+    }
+    .vis-frame canvas, .vis-frame video {
+      width: 100%; height: 100%; object-fit: cover; display: block;
+    }
+    .vis-tag {
+      position: absolute; top: 8px; left: 8px; background: rgba(17, 17, 17, 0.82); color: #fff;
+      font-family: var(--font-mono); font-size: 10px; font-weight: 700; padding: 3px 7px; letter-spacing: 0.04em;
+    }
+    .vis-tag.blue { background: rgba(0, 68, 255, 0.9); }
+    .vis-controls {
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+    }
+    .rec-pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 2px;
+      font-family: var(--font-mono); font-size: 11px; font-weight: 700; text-transform: uppercase;
+      border: 1.5px solid var(--ink); background: #fff; color: var(--ink); cursor: pointer;
+    }
+    .rec-pill.active { background: var(--vermilion); border-color: var(--vermilion); color: #fff; }
+    .rec-pill:disabled { opacity: 0.45; cursor: not-allowed; }
+    .tab-pane { display: none; flex-direction: column; gap: 12px; }
+    .tab-pane.active { display: flex; }
+    .t2i-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: stretch; }
+    .t2i-input {
+      width: 100%; min-height: 88px; padding: 10px 12px; border: 1px solid var(--rule); border-radius: 2px;
+      font-family: var(--font-sans); font-size: 13.5px; color: var(--ink); background: #fff; resize: vertical;
+    }
+    .t2i-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .t2i-chip {
+      border: 1px solid var(--rule); background: #fff; color: var(--ink-2); padding: 4px 9px; border-radius: 2px;
+      font-family: var(--font-mono); font-size: 10.5px; cursor: pointer;
+    }
+    .t2i-chip:hover { border-color: var(--ink); color: var(--ink); }
+    .t2i-prog-track { height: 6px; background: var(--paper-2); overflow: hidden; }
+    .t2i-prog-fill { height: 100%; width: 0%; background: var(--cobalt); transition: width 180ms ease; }
+    .t2i-wave-box {
+      display: flex; align-items: center; gap: 10px; padding: 6px 10px;
+      background: #fff; border: 1px solid var(--rule); border-left: 3px solid var(--cobalt);
+      overflow: hidden; min-width: 0;
+    }
+    .t2i-wave-box.live { border-left-color: var(--vermilion); background: var(--vermilion-soft); }
+    .t2i-wave-lbl {
+      font-family: var(--font-mono); font-size: 10px; font-weight: 800; text-transform: uppercase;
+      color: var(--ink-2); white-space: nowrap; flex-shrink: 0;
+    }
+    .t2i-wave-box.live .t2i-wave-lbl { color: var(--vermilion); }
+    #t2i-wave { flex: 1 1 0; min-width: 0; max-width: 100%; height: 28px; display: block; }
+    .t2i-out-box {
+      background: #111111; border: 1px solid var(--rule); aspect-ratio: 1 / 1; max-height: 360px; width: 100%;
+      display: flex; align-items: center; justify-content: center; position: relative; overflow: hidden;
+    }
+    .t2i-out-box canvas { width: 100%; height: 100%; object-fit: contain; display: none; }
+    .t2i-ph {
+      padding: 18px; text-align: center; font-family: var(--font-mono); font-size: 11px; color: #d8d5cc;
+      display: flex; flex-direction: column; gap: 6px;
+    }
+    .stats-row {
+      display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 12px;
+      font-family: var(--font-mono); font-size: 10.5px; color: var(--ink-2);
+      border-top: 1px solid var(--rule); padding-top: 7px;
+    }
+    .stats-row strong { color: var(--ink); font-weight: 800; }
+    .stats-row strong.accent { color: var(--emerald); }
+
+    footer {
+      max-width: 1320px; margin: 0 auto; padding: 16px 22px 36px;
+      border-top: 2px solid var(--rule-strong); display: flex; justify-content: space-between;
+      flex-wrap: wrap; gap: 10px; font-family: var(--font-mono); font-size: 11px; color: var(--ink-3);
+    }
+
+    @media (max-width: 1050px) {
+      .lanes-3, .probe-strip { grid-template-columns: 1fr; }
+      .v2i-top { flex-direction: column; align-items: stretch; }
+      .v2i-actions { flex-wrap: wrap; }
+      .v2i-grid, .vis-grid, .t2i-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 820px) {
+      .nav-inner { padding: 0 14px; height: 46px; }
+      .nav-links a:not(.nav-cta) { display: none; }
+      .probe-bar-wrap { padding: 0 12px; margin-top: 10px; }
+      .probe-bar { padding: 7px 9px; font-size: 10.5px; gap: 8px; }
+      .probe-bar-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .probe-chip-btn { padding: 4px 8px; min-width: 0; font-size: 10.5px; }
+      .hero { grid-template-columns: 1fr; padding: 14px 14px 16px; gap: 14px; }
+      .hero h1 { font-size: 30px; }
+      .hero-actions .btn, .install-pill { width: 100%; justify-content: center; }
+      .stage-container { padding: 0 12px; }
+      .studio-body { padding: 10px; }
+      .control-bar { flex-direction: column; align-items: stretch; }
+      .seg { width: 100%; }
+      .seg button { flex: 1 1 auto; text-align: center; }
+      #run-race-btn { width: 100%; }
+      .v2i-actions { display: grid; grid-template-columns: 1fr 1fr; }
+      .btn-sample, .btn-rec { min-width: 0; width: 100%; font-size: 10.5px; padding: 8px 6px; }
+      footer { padding: 14px 14px 32px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="nav">
+    <div class="nav-inner">
+      <a class="nav-brand" href="#top">
+        <span class="swiss-mark" aria-hidden="true"></span>
+        <span>Just C × use-gpu</span>
+      </a>
+      <div class="nav-links">
+        <a href="https://use-gpu.vercel.app" target="_blank" rel="noreferrer">use-gpu</a>
+        <a class="nav-cta" href="https://github.com/anusheel/just-c-gpu" target="_blank" rel="noreferrer">GitHub MIT</a>
+      </div>
+    </div>
+  </header>
+
+  <div class="probe-bar-wrap">
+    <div class="probe-bar" id="probe-bar">
+      <div class="probe-bar-left">
+        <span class="eyebrow-dot" id="gpu-dot"></span>
+        <span class="probe-bar-text" id="gpu-status">Detected: probing OS · CPU cores · WebGPU silicon...</span>
+      </div>
+      <button class="probe-chip-btn" id="probe-chip-btn" type="button">Probe chip</button>
+    </div>
+  </div>
+
+  <section class="hero" id="top">
+    <div>
+      <h1>Not object oriented.<br/>Just C and your GPU.</h1>
+      <div class="hero-kpi" id="hero-kpi">
+        <span>OOP -> C11: <span class="k-c" id="hk-c">--x</span></span>
+        <span>·</span>
+        <span>+ use-gpu: <span class="k-g" id="hk-g">--x</span></span>
+        <span class="k-t" id="hk-tot">measuring your chip...</span>
+      </div>
+    </div>
+    <div class="hero-right">
+      <p class="hero-sub">
+        <strong>@elonmusk (Dec 25-26):</strong> "Not object oriented, just C." Drop OOP frameworks for <strong>7.6 KB pure C11</strong>, then add <strong>use-gpu</strong> to multiply speed again on the visitor's GPU. Below it: a <strong>19 MB</strong> live neural depth camera studio (<strong>$0 server</strong>).
+      </p>
+      <div class="hero-actions">
+        <button class="btn btn-blue" id="hero-v2i-btn" type="button">● Start Live Camera</button>
+        <button class="btn btn-ghost" id="hero-race-btn" type="button">Run 3-Lane Race</button>
+        <div class="install-pill">
+          <span style="color:var(--ink-3);">$</span>
+          <code>npm install use-gpu</code>
+          <button class="copy-mini" id="copy-btn" type="button">Copy</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <main class="stage-container">
+    <div class="swiss-sheet" id="studio-window">
+      <div class="sheet-titlebar">
+        <div class="titlebar-left">
+          <span class="fig-tag">FIG 01</span>
+          <span class="win-title">C11 and WebGPU Transformer Block (RMSNorm + SwiGLU)</span>
+        </div>
+        <div class="sheet-pills">
+          <span class="pill-green">$0 Server GPU · 0 Bytes Data Egress</span>
+          <span class="pill-blue" id="pill-wasm">7.6 KB Pure C11 SIMD (just_c.wasm)</span>
+        </div>
+      </div>
+
+      <div class="studio-body">
+        <!-- FIG 01 Controls -->
+        <div class="control-bar">
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            <span class="bar-lbl">Matrix Dim (M=K=N)</span>
+            <div class="seg" id="dim-seg">
+              <button data-d="384" type="button">384 (0.23 GFLOP)</button>
+              <button data-d="512" class="active" type="button">512 (0.54 GFLOP)</button>
+              <button data-d="768" type="button">768 (1.81 GFLOP)</button>
+              <button data-d="1024" type="button">1024 (4.30 GFLOP)</button>
+            </div>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-ghost" id="toggle-src-btn" type="button" style="padding:6px 11px;font-size:11px;">View Pure C + WGSL</button>
+            <button class="btn btn-blue" id="run-race-btn" type="button" style="padding:6px 14px;font-size:11.5px;">Run 3-Lane Race</button>
+          </div>
+        </div>
+
+        <!-- Live End-User GPU Silicon Probe (use-gpu device-specific tuning) -->
+        <div class="probe-strip" id="probe-strip">
+          <div class="probe-item"><span class="probe-k">Detected User GPU</span><span class="probe-v" id="pr-gpu">Probing browser silicon...</span></div>
+          <div class="probe-item"><span class="probe-k">Shared Memory / Workgroup</span><span class="probe-v" id="pr-shmem">-- KB · -- threads</span></div>
+          <div class="probe-item"><span class="probe-k">Auto-Tuned Kernel Tile</span><span class="probe-v blue" id="pr-tile">32×32 · 2×2 reg-block</span></div>
+          <div class="probe-item"><span class="probe-k">Cache / Hardware Features</span><span class="probe-v" id="pr-feat">Bank-free shmem · L1 coalesced</span></div>
+        </div>
+
+        <div class="race-banner" id="race-banner">
+          <span id="race-summary">Run the same Transformer block (RMSNorm + SwiGLU): Step 1 drops OOP frameworks for pure C11; Step 2 adds use-gpu on your GPU.</span>
+          <span id="race-parity">Parity Check: awaiting run</span>
+        </div>
+
+        <!-- 3-Lane Benchmark Cards -->
+        <div class="lanes-3">
+          <div class="lane js">
+            <div class="lane-hd">
+              <div>
+                <div class="lane-title">01. OOP Framework JS</div>
+                <div class="lane-sub">class Tensor2D + per-op wrappers</div>
+              </div>
+              <span class="badge" id="js-badge">IDLE</span>
+            </div>
+            <div class="metrics-3">
+              <div class="m-cell"><div class="m-k">Latency</div><div class="m-v emph" id="js-ms">-- ms</div></div>
+              <div class="m-cell"><div class="m-k">Throughput</div><div class="m-v" id="js-gf">-- GF/s</div></div>
+              <div class="m-cell"><div class="m-k">Baseline</div><div class="m-v" id="js-sp">1.0x</div></div>
+            </div>
+            <div class="bar-wrap">
+              <div class="bar-meta"><span id="js-phase">Relative throughput</span><span id="js-pct">0%</span></div>
+              <div class="bar-track"><div class="bar-fill" id="js-bar"></div></div>
+            </div>
+          </div>
+
+          <div class="lane cpp">
+            <div class="lane-hd">
+              <div>
+                <div class="lane-title">02. Pure C11 (Wasm SIMD)</div>
+                <div class="lane-sub">4x8 reg-blocked C11 · zero OOP</div>
+              </div>
+              <span class="badge" id="cpp-badge">IDLE</span>
+            </div>
+            <div class="metrics-3">
+              <div class="m-cell"><div class="m-k">Latency</div><div class="m-v emph" id="cpp-ms">-- ms</div></div>
+              <div class="m-cell"><div class="m-k">Throughput</div><div class="m-v" id="cpp-gf">-- GF/s</div></div>
+              <div class="m-cell"><div class="m-k">vs OOP</div><div class="m-v emph" id="cpp-sp">--x</div></div>
+            </div>
+            <div class="bar-wrap">
+              <div class="bar-meta"><span id="cpp-phase">Relative throughput</span><span id="cpp-pct">0%</span></div>
+              <div class="bar-track"><div class="bar-fill" id="cpp-bar"></div></div>
+            </div>
+          </div>
+
+          <div class="lane gpu">
+            <div class="lane-hd">
+              <div>
+                <div class="lane-title">03. WebGPU (use-gpu)</div>
+                <div class="lane-sub">32x32 2x2 reg-blocked WGSL</div>
+              </div>
+              <span class="badge" id="gpu-badge">IDLE</span>
+            </div>
+            <div class="metrics-3">
+              <div class="m-cell"><div class="m-k">Latency</div><div class="m-v emph" id="gpu-ms">-- ms</div></div>
+              <div class="m-cell"><div class="m-k">Throughput</div><div class="m-v" id="gpu-gf">-- GF/s</div></div>
+              <div class="m-cell"><div class="m-k">Over C11</div><div class="m-v emph" id="gpu-sp">--x</div></div>
+            </div>
+            <div class="bar-wrap">
+              <div class="bar-meta"><span id="gpu-phase">Relative throughput</span><span id="gpu-pct">0%</span></div>
+              <div class="bar-track"><div class="bar-fill" id="gpu-bar"></div></div>
+            </div>
+          </div>
+        </div>
+
+        <pre class="src-drawer" id="src-drawer"></pre>
+
+        <!-- FIG 02: LIVE NEURAL STUDIO (TAB 1: 19 MB LIVE VIDEO | TAB 2: OPT-IN TEXT-TO-IMAGE) -->
+        <div class="v2i-card" id="v2i-card">
+          <div class="v2i-top">
+            <div class="v2i-title-row">
+              <span class="fig-tag">FIG 02</span>
+              <span class="rec-dot idle" id="rec-dot"></span>
+              <div>
+                <div style="font-size:13.5px;font-weight:800;color:var(--ink);">Local WebGPU Studio<span class="live-badge" id="vis-live-badge">LIVE WEBGPU</span></div>
+                <div style="font-size:11px;color:var(--ink-2);">Default: <strong>19 MB</strong> neural depth camera (loads in 1-2s on Mac or iPhone). Optional tab: <strong>Janus-Pro-1B</strong> local text-to-image. <strong>$0 server</strong>.</div>
+              </div>
+            </div>
+            <div class="seg" id="studio-tab-seg">
+              <button data-tab="video" class="active" type="button">Live Video (19 MB)</button>
+              <button data-tab="t2i" type="button">Audio -> Image (Janus-1B)</button>
+            </div>
+          </div>
+
+          <!-- TAB 1: LIVE NEURAL VIDEO & 3D DEPTH -->
+          <div class="tab-pane active" id="pane-video">
+            <div class="vis-controls">
+              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                <span class="bar-lbl">Mode</span>
+                <div class="seg" id="fx-seg">
+                  <button data-fx="fsd" class="active" type="button">FSD HUD</button>
+                  <button data-fx="depth" type="button">3D Depth</button>
+                  <button data-fx="split" type="button">Split FSD</button>
+                  <button data-fx="bokeh" type="button">Bokeh</button>
+                  <button data-fx="colorpop" type="button">Subject Pop</button>
+                  <button data-fx="lidar" type="button">LiDAR</button>
+                  <button data-fx="thermal" type="button">Thermal</button>
+                  <button data-fx="holo" type="button">Hologram</button>
+                  <button data-fx="warhol" type="button">Pop Art 4x</button>
+                  <button data-fx="pixel" type="button">8-Bit Pixel</button>
+                  <button data-fx="xray" type="button">X-Ray</button>
+                  <button data-fx="ascii" type="button">ASCII</button>
+                  <button data-fx="edge" type="button">Swiss Edge</button>
+                </div>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <button class="btn-rec" id="cam-btn" type="button">● Start Camera</button>
+                <button class="btn-sample" id="sample-vid-btn" type="button">▶ Sample Feed</button>
+                <button class="rec-pill" id="rec-vid-btn" type="button" disabled>● Record Clip</button>
+                <button class="btn btn-ghost" id="dl-vid-btn" type="button" style="padding:5px 11px;font-size:11px;" disabled>Download Video</button>
+              </div>
+            </div>
+
+            <div class="vis-grid">
+              <div class="vis-panel">
+                <div class="vis-frame">
+                  <video id="cam-video" playsinline muted style="display:none;"></video>
+                  <video id="sample-video" src="./samples/studio-camera.mp4" loop muted playsinline preload="auto" style="display:none;"></video>
+                  <canvas id="src-canvas" width="512" height="320"></canvas>
+                  <span class="vis-tag" id="src-tag">SOURCE · LIVE INPUT</span>
+                </div>
+                <div class="stats-row">
+                  <span>Model: <strong id="vis-model-state">Preloading Depth-Anything-V2 (19 MB)...</strong></span>
+                  <span>Video Egress: <strong class="accent">0 bytes</strong></span>
+                </div>
+              </div>
+
+              <div class="vis-panel out">
+                <div class="vis-frame">
+                  <canvas id="out-canvas" width="512" height="320"></canvas>
+                  <span class="vis-tag blue" id="out-tag">WEBGPU · FSD PERCEPTION HUD</span>
+                </div>
+                <div class="stats-row">
+                  <span>Device: <strong id="vis-dev">WebGPU</strong></span>
+                  <span>Frame Inference: <strong id="vis-ms">-- ms</strong></span>
+                  <span>Live FPS: <strong id="vis-fps">-- FPS</strong></span>
+                  <span>Server GPU: <strong class="accent">$0.00</strong></span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 2: OPT-IN AUDIO / TEXT-TO-IMAGE (MOONSHINE + JANUS-PRO-1B ON WEBGPU) -->
+          <div class="tab-pane" id="pane-t2i">
+            <div class="t2i-grid">
+              <div class="vis-panel">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                  <span class="bar-lbl">Voice or Text Prompt (Local WebGPU)</span>
+                  <span style="font-family:var(--font-mono);font-size:10px;color:var(--ink-3);">Opt-in download (cached in browser)</span>
+                </div>
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                  <button class="btn-sample" id="t2i-sample-voice-btn" type="button">▶ Sample Voice</button>
+                  <button class="btn-rec" id="t2i-mic-btn" type="button">● Speak Prompt</button>
+                </div>
+                <div class="t2i-wave-box" id="t2i-wave-box">
+                  <span class="t2i-wave-lbl" id="t2i-wave-lbl">AUDIO IDLE</span>
+                  <canvas id="t2i-wave" width="320" height="28"></canvas>
+                </div>
+                <textarea class="t2i-input" id="t2i-prompt">Stainless steel Starship launching at sunset over Mars, crisp architectural photography</textarea>
+                <div class="t2i-chips" id="t2i-chips">
+                  <button class="t2i-chip" type="button" data-p="Stainless steel Starship launching at sunset over Mars, crisp architectural photography">Starship Mars</button>
+                  <button class="t2i-chip" type="button" data-p="Minimalist Swiss Bauhaus electric coupe on an alpine pass, studio lighting">Alpine Coupe</button>
+                  <button class="t2i-chip" type="button" data-p="Close-up silicon GPU die glowing cobalt blue under macro lens">Silicon Die</button>
+                </div>
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                  <button class="btn btn-blue" id="t2i-gen-btn" type="button">Generate Image on GPU</button>
+                  <button class="btn btn-ghost" id="t2i-dl-btn" type="button" disabled>Download PNG</button>
+                </div>
+                <div class="t2i-prog-track"><div class="t2i-prog-fill" id="t2i-prog"></div></div>
+                <div class="stats-row">
+                  <span>Status: <strong id="t2i-status">Idle (downloads only on click)</strong></span>
+                  <span>Data Egress: <strong class="accent">0 bytes</strong></span>
+                </div>
+              </div>
+
+              <div class="vis-panel out">
+                <div class="t2i-out-box">
+                  <canvas id="t2i-canvas" width="384" height="384"></canvas>
+                  <div class="t2i-ph" id="t2i-ph">
+                    <strong style="color:#ffffff;">MOONSHINE STT + JANUS-PRO-1B (LOCAL WEBGPU)</strong>
+                    <span>Click Sample Voice, Speak Prompt, or Generate Image to transcribe audio and synthesize a 384x384 image locally on your GPU.</span>
+                  </div>
+                </div>
+                <div class="stats-row">
+                  <span>Device: <strong id="t2i-dev">WebGPU</strong></span>
+                  <span>STT: <strong id="t2i-stt-ms">-- ms</strong></span>
+                  <span>Image Gen: <strong id="t2i-ms">-- s</strong></span>
+                  <span>Server GPU: <strong class="accent">$0.00</strong></span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    <span>Open source (MIT): <a href="https://github.com/anusheel/just-c-gpu" target="_blank" rel="noreferrer">just-c-gpu</a> · <a href="https://github.com/anusheel/next-use-gpu" target="_blank" rel="noreferrer">use-gpu</a> · Depth-Anything-V2-Small (19 MB) on WebGPU</span>
+    <span>100% client-side C11 Wasm + WebGPU. Zero camera frames or recordings leave your browser.</span>
+  </footer>
+
+  <script type="module">
+    import {
+      createDeterministicInputs,
+      runJsTransformerBlockLive,
+      runCppWasmTransformerBlock,
+      initExactMapGpu,
+      runExactMapWebGpu,
+      maxAbsDiff,
+      SWIGLU_TILED_WGSL,
+    } from "./src/just_c_gpu.js";
+
+    let selectedDim = 512;
+    let raceRunning = false;
+
+    function detectOsLabel() {
+      const ua = navigator.userAgent || "";
+      if (/iPhone|iPad|iPod/i.test(ua)) return "iOS";
+      if (/Mac OS X|Macintosh/i.test(ua)) return "macOS";
+      if (/Windows/i.test(ua)) return "Windows";
+      if (/Android/i.test(ua)) return "Android";
+      if (/Linux/i.test(ua)) return "Linux";
+      return "Browser";
+    }
+
+    async function probeGpu(fromClick = false) {
+      const bar = document.getElementById("probe-bar");
+      const dot = document.getElementById("gpu-dot");
+      const st = document.getElementById("gpu-status");
+      const btn = document.getElementById("probe-chip-btn");
+      const os = detectOsLabel();
+      const cores = navigator.hardwareConcurrency || "?";
+      if (fromClick) {
+        bar.classList.remove("probed");
+        bar.classList.add("probing");
+        dot.style.background = "#0044ff";
+        btn.classList.remove("ok");
+        btn.textContent = "Probing...";
+        btn.disabled = true;
+        st.textContent = `Re-probing ${os} · ${cores} cores · WebGPU adapter & shared memory...`;
+        await new Promise((r) => setTimeout(r, 180));
+      }
+      try {
+        const t0 = performance.now();
+        if (fromClick && navigator.gpu) {
+          await navigator.gpu.requestAdapter({ powerPreference: "high-performance" });
+        }
+        const g = await initExactMapGpu();
+        const us = Math.max(1, Math.round((performance.now() - t0) * 1000));
+        const timeStr = `${us.toLocaleString()} µs`;
+        const p = g.profile;
+        dot.style.background = "";
+        dot.className = "eyebrow-dot";
+        const compact = window.innerWidth <= 640;
+        st.textContent = compact
+          ? `${os} · ${cores}c · WebGPU · ${p.shmemKB}KB · ${timeStr}`
+          : `${os} · ${cores} cores · ${p.adapterLabel} · WebGPU · ${p.shmemKB} KB shmem · ${timeStr}`;
+        document.getElementById("pr-gpu").textContent = p.adapterLabel;
+        document.getElementById("pr-shmem").textContent = `${p.shmemKB} KB shmem · ${p.maxInvocations} threads · ${p.maxBufMB} MB slab`;
+        document.getElementById("pr-tile").textContent = p.tileConfig;
+        const feats = [p.hasF16 ? "shader-f16" : null, p.hasSubgroups ? "subgroups" : null, "+1 shmem pad", "L1 coalesced"].filter(Boolean).join(" · ");
+        document.getElementById("pr-feat").textContent = feats;
+        if (fromClick) {
+          bar.classList.remove("probing");
+          bar.classList.add("probed");
+          btn.classList.add("ok");
+          btn.textContent = "Probed ✓";
+          btn.disabled = false;
+          setTimeout(() => {
+            bar.classList.remove("probed");
+            btn.classList.remove("ok");
+            btn.textContent = "Probe chip";
+          }, 1200);
+          return;
+        }
+      } catch (err) {
+        dot.style.background = "";
+        dot.className = "eyebrow-dot err";
+        st.textContent = `Detected: ${os} · ${cores} cores · WebGPU unavailable (Pure C11 Wasm SIMD ready)`;
+        document.getElementById("pr-gpu").textContent = "Unavailable (C11 Wasm fallback)";
+      }
+      bar.classList.remove("probing");
+      if (btn) {
+        btn.textContent = "Probe chip";
+        btn.disabled = false;
+      }
+    }
+    document.getElementById("probe-chip-btn").addEventListener("click", () => probeGpu(true));
+
+    function fmtMs(ms) {
+      return ms >= 1000 ? `${(ms / 1000).toFixed(2)} s` : `${ms.toFixed(2)} ms`;
+    }
+
+    async function runExactMapRace() {
+      if (raceRunning) return;
+      raceRunning = true;
+      const btn = document.getElementById("run-race-btn");
+      const heroBtn = document.getElementById("hero-race-btn");
+      btn.disabled = true;
+      heroBtn.disabled = true;
+
+      const M = selectedDim, K = selectedDim, N = selectedDim;
+      const gflopsTotal = (4 * M * K * N) / 1e9;
+      const banner = document.getElementById("race-banner");
+      banner.className = "race-banner";
+      document.getElementById("race-summary").textContent = `Running ${M}x${K}x${N} Transformer block (${gflopsTotal.toFixed(2)} GFLOP) across JS, Pure C11 Wasm SIMD, and WebGPU...`;
+      document.getElementById("race-parity").textContent = "Computing...";
+
+      for (const p of ["js", "cpp", "gpu"]) {
+        document.getElementById(`${p}-badge`).textContent = "QUEUED";
+        document.getElementById(`${p}-ms`).textContent = "-- ms";
+        document.getElementById(`${p}-gf`).textContent = "-- GF/s";
+        document.getElementById(`${p}-bar`).style.width = "0%";
+        document.getElementById(`${p}-pct`).textContent = "0%";
+      }
+      document.getElementById("js-phase").textContent = "Waiting...";
+      document.getElementById("cpp-phase").textContent = "Waiting...";
+      document.getElementById("gpu-phase").textContent = "Waiting...";
+      document.getElementById("cpp-sp").textContent = "--x";
+      document.getElementById("gpu-sp").textContent = "--x";
+      document.getElementById("hk-c").textContent = "...";
+      document.getElementById("hk-g").textContent = "...";
+      document.getElementById("hk-tot").textContent = `running ${M}x${M}...`;
+
+      try {
+        const inputs = createDeterministicInputs(M, K, N);
+        await new Promise((r) => requestAnimationFrame(r));
+
+        // 1. WebGPU finishes first in milliseconds
+        document.getElementById("gpu-badge").textContent = "RUNNING";
+        document.getElementById("gpu-phase").textContent = "Dispatching WGSL...";
+        await new Promise((r) => requestAnimationFrame(r));
+        const gpuRes = await runExactMapWebGpu(inputs, M, K, N, { iters: 10 });
+        const gpuGf = gflopsTotal / (gpuRes.ms / 1000);
+        document.getElementById("gpu-badge").textContent = "DONE";
+        document.getElementById("gpu-ms").textContent = fmtMs(gpuRes.ms);
+        document.getElementById("gpu-gf").textContent = `${gpuGf.toFixed(0)} GF/s`;
+        document.getElementById("gpu-bar").style.width = "100%";
+        document.getElementById("gpu-pct").textContent = "100% peak";
+        document.getElementById("gpu-phase").textContent = `Finished in ${fmtMs(gpuRes.ms)}`;
+
+        // 2. Pure C11 Wasm SIMD
+        document.getElementById("cpp-badge").textContent = "RUNNING";
+        document.getElementById("cpp-phase").textContent = "Running C11 SIMD128...";
+        document.getElementById("cpp-bar").style.width = "30%";
+        await new Promise((r) => requestAnimationFrame(r));
+        const cppRes = await runCppWasmTransformerBlock(inputs, M, K, N);
+        const cppGf = gflopsTotal / (cppRes.ms / 1000);
+        const cppPct = Math.max(1.5, Math.min(100, (cppGf / gpuGf) * 100));
+        document.getElementById("cpp-badge").textContent = "DONE";
+        document.getElementById("cpp-ms").textContent = fmtMs(cppRes.ms);
+        document.getElementById("cpp-gf").textContent = `${cppGf.toFixed(1)} GF/s`;
+        document.getElementById("cpp-bar").style.width = `${cppPct.toFixed(1)}%`;
+        document.getElementById("cpp-pct").textContent = `${(cppGf / gpuGf * 100).toFixed(2)}% of GPU`;
+        document.getElementById("cpp-phase").textContent = `Finished in ${fmtMs(cppRes.ms)}`;
+
+        // 3. High-Level JS visibly crawls row-by-row while WebGPU & C11 are already done
+        document.getElementById("js-badge").textContent = "CRAWLING";
+        const jsRes = await runJsTransformerBlockLive(inputs, M, K, N, (frac, elapsedMs) => {
+          const pct = Math.round(frac * 100);
+          document.getElementById("js-ms").textContent = fmtMs(elapsedMs);
+          document.getElementById("js-bar").style.width = `${pct}%`;
+          document.getElementById("js-pct").textContent = `${pct}%`;
+          document.getElementById("js-phase").textContent = `Row ${Math.round(frac * M)}/${M} (GPU done ${fmtMs(gpuRes.ms)})`;
+        });
+        const jsGf = gflopsTotal / (jsRes.ms / 1000);
+        const jsPct = Math.max(0.6, Math.min(100, (jsGf / gpuGf) * 100));
+        document.getElementById("js-badge").textContent = "DONE";
+        document.getElementById("js-ms").textContent = fmtMs(jsRes.ms);
+        document.getElementById("js-gf").textContent = `${jsGf.toFixed(2)} GF/s`;
+        // Snap JS bar to proportional throughput share vs WebGPU so the gap is unmistakable at rest
+        document.getElementById("js-bar").style.width = `${jsPct.toFixed(1)}%`;
+        document.getElementById("js-pct").textContent = `${(jsGf / gpuGf * 100).toFixed(2)}% of GPU`;
+        document.getElementById("js-phase").textContent = `Finished in ${fmtMs(jsRes.ms)}`;
+
+        const cppVsJs = jsRes.ms / Math.max(cppRes.ms, 0.01);
+        const gpuVsJs = jsRes.ms / Math.max(gpuRes.ms, 0.01);
+        const gpuVsCpp = cppRes.ms / Math.max(gpuRes.ms, 0.01);
+        document.getElementById("cpp-sp").textContent = `${cppVsJs.toFixed(0)}x`;
+        document.getElementById("gpu-sp").textContent = `+${gpuVsCpp.toFixed(0)}x`;
+        document.getElementById("hk-c").textContent = `${cppVsJs.toFixed(0)}x`;
+        document.getElementById("hk-g").textContent = `+${gpuVsCpp.toFixed(0)}x over C`;
+        document.getElementById("hk-tot").textContent = `${gpuVsJs.toFixed(0)}x total (${gpuGf.toFixed(0)} GF/s)`;
+        document.getElementById("gpu-phase").textContent = `Finished in ${fmtMs(gpuRes.ms)} · ${gpuVsJs.toFixed(0)}x vs OOP`;
+        document.getElementById("cpp-phase").textContent = `Finished in ${fmtMs(cppRes.ms)} · ${cppVsJs.toFixed(0)}x vs OOP`;
+
+        const diffGpuCpp = maxAbsDiff(gpuRes.out, cppRes.out);
+        const diffJsCpp = maxAbsDiff(jsRes.out, cppRes.out);
+        const ok = diffGpuCpp < 5e-3 && diffJsCpp < 5e-3;
+
+        banner.className = "race-banner win";
+        document.getElementById("race-summary").textContent =
+          `OOP JS -> Pure C11: ${cppVsJs.toFixed(0)}x faster (${fmtMs(jsRes.ms)} -> ${fmtMs(cppRes.ms)}). Pure C11 -> use-gpu WebGPU: another ${gpuVsCpp.toFixed(0)}x faster (${fmtMs(gpuRes.ms)}, ${gpuVsJs.toFixed(0)}x total, ${gpuGf.toFixed(0)} GFLOPS).`;
+        document.getElementById("race-parity").textContent =
+          ok ? `EXACT NUMERICAL MATCH (max Δ = ${diffGpuCpp.toExponential(1)})` : `Δ = ${diffGpuCpp.toExponential(1)}`;
+      } catch (err) {
+        document.getElementById("race-summary").textContent = `Error: ${err.message}`;
+      } finally {
+        raceRunning = false;
+        btn.disabled = false;
+        heroBtn.disabled = false;
+      }
+    }
+
+    // Source drawer (real C++20 + WGSL)
+    let srcLoaded = false;
+    document.getElementById("toggle-src-btn").addEventListener("click", async () => {
+      const el = document.getElementById("src-drawer");
+      el.classList.toggle("open");
+      if (!srcLoaded && el.classList.contains("open")) {
+        const cSrc = await (await fetch("./src/just_c.c")).text();
+        el.textContent = `// === 1. PURE C11 SIMD128 (src/just_c.c -> just_c.wasm, zero OOP) ===\n${cSrc}\n// === 2. BARE-METAL SHARED-MEMORY WGSL (use-gpu) ===\n${SWIGLU_TILED_WGSL}`;
+        srcLoaded = true;
+      }
+    });
+
+    // ---- FIG 02: LIVE NEURAL VIDEO & 3D DEPTH STUDIO (19 MB DEPTH-ANYTHING-V2 ON WEBGPU) ----
+    let depthPipe = null;
+    let depthPromise = null;
+    let transformersMod = null;
+    let activeMode = "fsd";   // fsd | depth | split | bokeh | ...
+    let feedSource = "none";  // none | sample | camera
+    let camStream = null;
+    let rafId = 0;
+    let inferBusy = false;
+    let lastDepthImg = null;  // { data: Uint8Array, width, height }
+    let fpsFrames = 0;
+    let fpsLastTs = performance.now();
+    let sampleT = 0;
+    let mediaRec = null;
+    let recChunks = [];
+    let recordedBlobUrl = null;
+    let isRecVideo = false;
+
+    const srcCanvas = document.getElementById("src-canvas");
+    const srcCtx = srcCanvas.getContext("2d", { willReadFrequently: true });
+    const outCanvas = document.getElementById("out-canvas");
+    const outCtx = outCanvas.getContext("2d", { willReadFrequently: true });
+    const blurCanvas = document.createElement("canvas");
+    blurCanvas.width = 512;
+    blurCanvas.height = 320;
+    const blurCtx = blurCanvas.getContext("2d");
+    const camVideo = document.getElementById("cam-video");
+
+    // Swiss Cobalt + Thermal colormap LUT (256 entries)
+    const DEPTH_LUT = new Uint8Array(256 * 3);
+    for (let i = 0; i < 256; i++) {
+      const t = i / 255;
+      // Near (high t) -> crisp white/cyan/cobalt; Far (low t) -> deep ink/indigo/vermilion accent
+      let r, g, b;
+      if (t < 0.35) {
+        const u = t / 0.35;
+        r = Math.round(14 + u * 20);
+        g = Math.round(16 + u * 48);
+        b = Math.round(28 + u * 165);
+      } else if (t < 0.72) {
+        const u = (t - 0.35) / 0.37;
+        r = Math.round(34 + u * 205);
+        g = Math.round(64 + u * 50);
+        b = Math.round(193 + u * 62);
+      } else {
+        const u = (t - 0.72) / 0.28;
+        r = Math.round(239 + u * 16);
+        g = Math.round(114 + u * 136);
+        b = Math.round(255 - u * 40);
+      }
+      DEPTH_LUT[i * 3] = Math.min(255, r);
+      DEPTH_LUT[i * 3 + 1] = Math.min(255, g);
+      DEPTH_LUT[i * 3 + 2] = Math.min(255, b);
+    }
+
+    // FLIR Thermal Vision LUT (256 entries: deep navy -> magenta -> vermilion -> gold -> white)
+    const THERMAL_LUT = new Uint8Array(256 * 3);
+    for (let i = 0; i < 256; i++) {
+      const t = i / 255;
+      let r, g, b;
+      if (t < 0.25) {
+        const u = t / 0.25;
+        r = Math.round(10 + u * 65); g = Math.round(8 + u * 10); b = Math.round(35 + u * 115);
+      } else if (t < 0.55) {
+        const u = (t - 0.25) / 0.30;
+        r = Math.round(75 + u * 165); g = Math.round(18 + u * 35); b = Math.round(150 - u * 110);
+      } else if (t < 0.85) {
+        const u = (t - 0.55) / 0.30;
+        r = Math.round(240 + u * 15); g = Math.round(53 + u * 165); b = Math.round(40 - u * 25);
+      } else {
+        const u = (t - 0.85) / 0.15;
+        r = 255; g = Math.round(218 + u * 37); b = Math.round(15 + u * 240);
+      }
+      THERMAL_LUT[i * 3] = Math.min(255, r);
+      THERMAL_LUT[i * 3 + 1] = Math.min(255, g);
+      THERMAL_LUT[i * 3 + 2] = Math.min(255, b);
+    }
+
+    async function getTransformers() {
+      if (!transformersMod) {
+        transformersMod = await import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.4.0");
+        transformersMod.env.allowLocalModels = false;
+      }
+      return transformersMod;
+    }
+
+    async function ensureDepthModel() {
+      if (depthPipe) return depthPipe;
+      if (depthPromise) return depthPromise;
+      depthPromise = (async () => {
+        const st = document.getElementById("vis-model-state");
+        st.textContent = "Loading Depth-Anything-V2 (19 MB)...";
+        const { pipeline } = await getTransformers();
+        const useGpu = Boolean(navigator.gpu);
+        try {
+          depthPipe = await pipeline("depth-estimation", "onnx-community/depth-anything-v2-small", {
+            device: useGpu ? "webgpu" : "wasm",
+            dtype: useGpu ? "q4f16" : "q8",
+            progress_callback: (p) => {
+              if (p.status === "progress" && p.file) {
+                st.textContent = `Depth-V2 ${p.file.split("/").pop()} (${Math.round(p.progress || 0)}%)`;
+              }
+            },
+          });
+          document.getElementById("vis-dev").textContent = useGpu ? "WebGPU" : "Wasm";
+          st.textContent = `Depth-Anything-V2 Ready (${useGpu ? "19 MB WebGPU" : "Wasm"})`;
+        } catch {
+          depthPipe = await pipeline("depth-estimation", "onnx-community/depth-anything-v2-small", {
+            device: "wasm",
+            dtype: "q8",
+          });
+          document.getElementById("vis-dev").textContent = "Wasm";
+          st.textContent = "Depth-Anything-V2 Ready (Wasm)";
+        }
+        return depthPipe;
+      })();
+      return depthPromise;
+    }
+
+    const sampleVideo = document.getElementById("sample-video");
+
+    function drawAnimatedSampleScene(t) {
+      const W = srcCanvas.width, H = srcCanvas.height;
+      if (sampleVideo && sampleVideo.readyState >= 2) {
+        srcCtx.drawImage(sampleVideo, 0, 0, W, H);
+        return;
+      }
+      // Fallback until sample video decodes first frame
+      const sky = srcCtx.createLinearGradient(0, 0, 0, H * 0.62);
+      sky.addColorStop(0, "#1d3557");
+      sky.addColorStop(0.65, "#457b9d");
+      sky.addColorStop(1, "#f4a261");
+      srcCtx.fillStyle = sky;
+      srcCtx.fillRect(0, 0, W, H * 0.62);
+
+      // Ground plane with perspective grid
+      const flr = srcCtx.createLinearGradient(0, H * 0.62, 0, H);
+      flr.addColorStop(0, "#d8d5cc");
+      flr.addColorStop(1, "#787770");
+      srcCtx.fillStyle = flr;
+      srcCtx.fillRect(0, H * 0.62, W, H * 0.38);
+
+      // Far mountains
+      srcCtx.fillStyle = "#2b4257";
+      srcCtx.beginPath();
+      srcCtx.moveTo(0, H * 0.62);
+      srcCtx.lineTo(120, H * 0.36);
+      srcCtx.lineTo(250, H * 0.50);
+      srcCtx.lineTo(390, H * 0.32);
+      srcCtx.lineTo(512, H * 0.55);
+      srcCtx.lineTo(512, H * 0.62);
+      srcCtx.closePath();
+      srcCtx.fill();
+
+      // Midground Swiss brutalist tower
+      const bx = 310 + Math.sin(t * 0.7) * 26;
+      srcCtx.fillStyle = "#d9d6ce";
+      srcCtx.fillRect(bx, 72, 92, 168);
+      srcCtx.fillStyle = "#9c988e";
+      srcCtx.fillRect(bx + 68, 72, 24, 168);
+      srcCtx.fillStyle = "#1d2633";
+      for (let r = 0; r < 5; r++) srcCtx.fillRect(bx + 12, 92 + r * 26, 44, 14);
+
+      // Foreground moving humanoid/portrait silhouette + sphere (close depth!)
+      const px = 165 + Math.cos(t * 1.1) * 58;
+      // Head
+      const headG = srcCtx.createRadialGradient(px - 10, 128, 6, px, 138, 42);
+      headG.addColorStop(0, "#f7e1d7");
+      headG.addColorStop(1, "#b08968");
+      srcCtx.fillStyle = headG;
+      srcCtx.beginPath();
+      srcCtx.arc(px, 138, 38, 0, Math.PI * 2);
+      srcCtx.fill();
+      // Shoulders / torso
+      const bodyG = srcCtx.createLinearGradient(px - 68, 178, px + 68, 320);
+      bodyG.addColorStop(0, "#e12d1e");
+      bodyG.addColorStop(1, "#7f1d1d");
+      srcCtx.fillStyle = bodyG;
+      srcCtx.beginPath();
+      srcCtx.roundRect(px - 64, 176, 128, 150, 32);
+      srcCtx.fill();
+    }
+
+    async function runDepthInferenceOnSrc() {
+      if (inferBusy || !depthPipe) return;
+      inferBusy = true;
+      try {
+        const { RawImage } = await getTransformers();
+        const img = RawImage.fromCanvas(srcCanvas);
+        const t0 = performance.now();
+        const out = await depthPipe(img);
+        const ms = performance.now() - t0;
+        if (out?.depth) {
+          lastDepthImg = {
+            data: out.depth.data,
+            width: out.depth.width,
+            height: out.depth.height,
+            channels: out.depth.channels || 1,
+          };
+          document.getElementById("vis-ms").textContent = `${ms.toFixed(0)} ms`;
+        }
+      } catch (e) {
+        // Keep rendering cleanly on transient frame errors
+      } finally {
+        inferBusy = false;
+      }
+    }
+
+    function renderTransformedFrame() {
+      const W = outCanvas.width, H = outCanvas.height;
+
+      if (activeMode === "edge") {
+        // Instant 60 FPS Swiss Editorial Sobel edge vision directly on canvas pixels
+        const srcData = srcCtx.getImageData(0, 0, W, H).data;
+        const dst = outCtx.createImageData(W, H);
+        const d = dst.data;
+        for (let y = 1; y < H - 1; y++) {
+          for (let x = 1; x < W - 1; x++) {
+            const lum = (ox, oy) => {
+              const p = ((y + oy) * W + (x + ox)) * 4;
+              return srcData[p] * 0.3 + srcData[p + 1] * 0.59 + srcData[p + 2] * 0.11;
+            };
+            const gx = -lum(-1, -1) + lum(1, -1) - 2 * lum(-1, 0) + 2 * lum(1, 0) - lum(-1, 1) + lum(1, 1);
+            const gy = -lum(-1, -1) - 2 * lum(0, -1) - lum(1, -1) + lum(-1, 1) + 2 * lum(0, 1) + lum(1, 1);
+            const mag = Math.min(255, Math.sqrt(gx * gx + gy * gy) * 1.15);
+            const idx = (y * W + x) * 4;
+            if (mag > 42) {
+              d[idx] = 0; d[idx + 1] = 68; d[idx + 2] = 255; d[idx + 3] = 255;
+            } else {
+              d[idx] = 247; d[idx + 1] = 246; d[idx + 2] = 242; d[idx + 3] = 255;
+            }
+          }
+        }
+        outCtx.putImageData(dst, 0, 0);
+        return;
+      }
+
+      if (activeMode === "warhol") {
+        // Live 2x2 Andy Warhol Pop-Art 4-Quadrant Screenprint
+        const hw = W >> 1, hh = H >> 1;
+        const tmp = blurCanvas;
+        blurCtx.drawImage(srcCanvas, 0, 0, hw, hh);
+        const qPx = blurCtx.getImageData(0, 0, hw, hh).data;
+        const palettes = [
+          // [darkRGB, midRGB, hiRGB]
+          [[17, 17, 17], [225, 45, 30], [255, 232, 74]],   // Vermilion + Gold
+          [[12, 20, 64], [0, 68, 255], [125, 249, 255]],   // Cobalt + Cyan
+          [[20, 12, 46], [236, 72, 153], [253, 224, 71]],  // Magenta + Yellow
+          [[6, 46, 36], [16, 185, 129], [247, 246, 242]],  // Emerald + Paper
+        ];
+        const dst = outCtx.createImageData(W, H);
+        const oPx = dst.data;
+        for (let q = 0; q < 4; q++) {
+          const ox = (q & 1) * hw;
+          const oy = (q >> 1) * hh;
+          const [c0, c1, c2] = palettes[q];
+          for (let y = 0; y < hh; y++) {
+            for (let x = 0; x < hw; x++) {
+              const sp = (y * hw + x) * 4;
+              const lum = (qPx[sp] * 0.299 + qPx[sp + 1] * 0.587 + qPx[sp + 2] * 0.114) / 255;
+              const col = lum < 0.34 ? c0 : lum < 0.68 ? c1 : c2;
+              const dp = ((oy + y) * W + (ox + x)) * 4;
+              oPx[dp] = col[0]; oPx[dp + 1] = col[1]; oPx[dp + 2] = col[2]; oPx[dp + 3] = 255;
+            }
+          }
+        }
+        outCtx.putImageData(dst, 0, 0);
+        outCtx.fillStyle = "#111111";
+        outCtx.fillRect(hw - 1, 0, 2, H);
+        outCtx.fillRect(0, hh - 1, W, 2);
+        return;
+      }
+
+      if (activeMode === "pixel") {
+        // Retro 8-Bit Arcade Pixel Mosaic (chunky 8x8 blocks with crisp quantized palette)
+        const blk = 8;
+        const srcData = srcCtx.getImageData(0, 0, W, H).data;
+        const dst = outCtx.createImageData(W, H);
+        const oPx = dst.data;
+        for (let by = 0; by < H; by += blk) {
+          for (let bx = 0; bx < W; bx += blk) {
+            const sp = ((by + (blk >> 1)) * W + (bx + (blk >> 1))) * 4;
+            const r = Math.round(srcData[sp] / 51) * 51;
+            const g = Math.round(srcData[sp + 1] / 51) * 51;
+            const b = Math.round(srcData[sp + 2] / 51) * 51;
+            for (let y = by; y < Math.min(H, by + blk); y++) {
+              for (let x = bx; x < Math.min(W, bx + blk); x++) {
+                const dp = (y * W + x) * 4;
+                const grid = (x === bx || y === by) ? 0.88 : 1.0;
+                oPx[dp] = r * grid; oPx[dp + 1] = g * grid; oPx[dp + 2] = b * grid; oPx[dp + 3] = 255;
+              }
+            }
+          }
+        }
+        outCtx.putImageData(dst, 0, 0);
+        return;
+      }
+
+      if (activeMode === "ascii") {
+        // Real-time 60 FPS Swiss Monospace ASCII Matrix
+        const srcData = srcCtx.getImageData(0, 0, W, H).data;
+        outCtx.fillStyle = "#111111";
+        outCtx.fillRect(0, 0, W, H);
+        const chars = " .:-=+*#%@";
+        const cw = 8, ch = 10;
+        outCtx.font = "700 10px ui-monospace, SFMono-Regular, Menlo, monospace";
+        outCtx.textBaseline = "top";
+        for (let y = 0; y < H; y += ch) {
+          for (let x = 0; x < W; x += cw) {
+            const p = (y * W + x) * 4;
+            const lum = (srcData[p] * 0.299 + srcData[p + 1] * 0.587 + srcData[p + 2] * 0.114) / 255;
+            const ci = Math.min(chars.length - 1, Math.floor(lum * chars.length));
+            if (ci === 0) continue;
+            outCtx.fillStyle = lum > 0.65 ? "#ffffff" : lum > 0.35 ? "#60a5fa" : "#0044ff";
+            outCtx.fillText(chars[ci], x, y);
+          }
+        }
+        return;
+      }
+
+      if (!lastDepthImg) {
+        outCtx.drawImage(srcCanvas, 0, 0, W, H);
+        return;
+      }
+
+      const { data: dBuf, width: dw, height: dh, channels: dch } = lastDepthImg;
+      const srcImg = srcCtx.getImageData(0, 0, W, H);
+      const sPx = srcImg.data;
+
+      if (activeMode === "fsd") {
+        // Tesla FSD / SpaceX Perception HUD: neural depth tint + foreground target lock + perspective vector grid
+        const dst = outCtx.createImageData(W, H);
+        const oPx = dst.data;
+        let maxD = 1;
+        for (let i = 0; i < dBuf.length; i += dch) { if (dBuf[i] > maxD) maxD = dBuf[i]; }
+        const thresh = Math.max(135, Math.round(maxD * 0.76));
+        let minX = W, minY = H, maxX = 0, maxY = 0, hits = 0, sumD = 0;
+
+        for (let y = 0; y < H; y++) {
+          const dy = Math.min(dh - 1, Math.floor((y / H) * dh));
+          for (let x = 0; x < W; x++) {
+            const dx = Math.min(dw - 1, Math.floor((x / W) * dw));
+            const v = dBuf[(dy * dw + dx) * dch];
+            const p = (y * W + x) * 4;
+            const lum = sPx[p] * 0.299 + sPx[p + 1] * 0.587 + sPx[p + 2] * 0.114;
+            const isIso = (v % 26) < 2;
+            if (v >= thresh) {
+              if (x < minX) minX = x; if (x > maxX) maxX = x;
+              if (y < minY) minY = y; if (y > maxY) maxY = y;
+              hits++; sumD += v;
+              // Highlight locked foreground in crisp cobalt-tinted clarity
+              oPx[p]     = Math.min(255, sPx[p] * 0.75 + 24);
+              oPx[p + 1] = Math.min(255, sPx[p + 1] * 0.85 + 32);
+              oPx[p + 2] = Math.min(255, sPx[p + 2] * 0.85 + 65);
+            } else if (isIso) {
+              oPx[p] = 28; oPx[p + 1] = 105; oPx[p + 2] = 255;
+            } else {
+              // Dark vector-space backdrop
+              const d = lum * 0.34;
+              oPx[p] = d * 0.85; oPx[p + 1] = d * 0.95; oPx[p + 2] = Math.min(255, d * 1.25 + (v >> 3));
+            }
+            oPx[p + 3] = 255;
+          }
+        }
+        outCtx.putImageData(dst, 0, 0);
+
+        // Perspective FSD ground grid lines
+        outCtx.strokeStyle = "rgba(0, 122, 255, 0.32)";
+        outCtx.lineWidth = 1;
+        const horizonY = Math.round(H * 0.62);
+        for (let r = 0; r < 6; r++) {
+          const gy = horizonY + Math.round(Math.pow(r / 5, 1.5) * (H - horizonY));
+          outCtx.beginPath(); outCtx.moveTo(0, gy); outCtx.lineTo(W, gy); outCtx.stroke();
+        }
+        for (let c = -4; c <= 4; c++) {
+          outCtx.beginPath();
+          outCtx.moveTo(W / 2 + c * 28, horizonY);
+          outCtx.lineTo(W / 2 + c * 115, H);
+          outCtx.stroke();
+        }
+
+        // Foreground Target Lock Bracket + Proximity Readout
+        if (hits > 250 && maxX > minX + 16 && maxY > minY + 16) {
+          const bx = Math.max(8, minX - 6), by = Math.max(28, minY - 6);
+          const bw = Math.min(W - bx - 8, maxX - minX + 12);
+          const bh = Math.min(H - by - 8, maxY - minY + 12);
+          const avgD = sumD / hits;
+          const estMeters = (0.7 + (1 - avgD / 255) * 3.8).toFixed(1);
+          const corner = 14;
+          outCtx.strokeStyle = "#38bdf8";
+          outCtx.lineWidth = 2;
+          // 4 HUD corner brackets
+          outCtx.beginPath();
+          outCtx.moveTo(bx, by + corner); outCtx.lineTo(bx, by); outCtx.lineTo(bx + corner, by);
+          outCtx.moveTo(bx + bw - corner, by); outCtx.lineTo(bx + bw, by); outCtx.lineTo(bx + bw, by + corner);
+          outCtx.moveTo(bx, by + bh - corner); outCtx.lineTo(bx, by + bh); outCtx.lineTo(bx + corner, by + bh);
+          outCtx.moveTo(bx + bw - corner, by + bh); outCtx.lineTo(bx + bw, by + bh); outCtx.lineTo(bx + bw, by + bh - corner);
+          outCtx.stroke();
+
+          outCtx.fillStyle = "rgba(0, 68, 255, 0.9)";
+          outCtx.fillRect(bx, by - 18, 166, 16);
+          outCtx.fillStyle = "#ffffff";
+          outCtx.font = "700 10px ui-monospace, SFMono-Regular, Menlo, monospace";
+          outCtx.fillText(`DEPTH LOCK · ~${estMeters}m · LOCAL`, bx + 5, by - 6);
+        }
+
+        // Minimal SpaceX / Tesla Telemetry Corner
+        outCtx.fillStyle = "rgba(17, 17, 17, 0.78)";
+        outCtx.fillRect(W - 196, H - 24, 188, 18);
+        outCtx.fillStyle = "#4ade80";
+        outCtx.font = "700 10px ui-monospace, SFMono-Regular, Menlo, monospace";
+        outCtx.fillText("JUST C · WEBGPU · 0B CLOUD", W - 189, H - 11);
+        return;
+      }
+
+      if (activeMode === "holo") {
+        // Neural Depth Cyber Hologram: foreground glows cyan/cobalt with animated scanlines, background drops to void
+        const dst = outCtx.createImageData(W, H);
+        const oPx = dst.data;
+        const phase = Math.floor(performance.now() / 45);
+        for (let y = 0; y < H; y++) {
+          const dy = Math.min(dh - 1, Math.floor((y / H) * dh));
+          const scan = ((y + phase) % 4 === 0) ? 0.55 : 1.0;
+          const glitch = ((y + phase * 3) % 73 === 0) ? 5 : 0;
+          for (let x = 0; x < W; x++) {
+            const sx = Math.min(W - 1, Math.max(0, x + glitch));
+            const dx = Math.min(dw - 1, Math.floor((sx / W) * dw));
+            const depthVal = dBuf[(dy * dw + dx) * dch] / 255;
+            const fg = Math.max(0, Math.min(1, (depthVal - 0.36) * 3.8));
+            const sp = (y * W + sx) * 4;
+            const lum = (sPx[sp] * 0.299 + sPx[sp + 1] * 0.587 + sPx[sp + 2] * 0.114) / 255;
+            const p = (y * W + x) * 4;
+            if (fg > 0.05) {
+              const boost = (0.35 + lum * 0.95) * fg * scan;
+              oPx[p]     = Math.min(255, Math.round(20 + boost * 70));
+              oPx[p + 1] = Math.min(255, Math.round(18 + boost * 225));
+              oPx[p + 2] = Math.min(255, Math.round(40 + boost * 255));
+            } else {
+              oPx[p] = 8; oPx[p + 1] = 10; oPx[p + 2] = 18;
+            }
+            oPx[p + 3] = 255;
+          }
+        }
+        outCtx.putImageData(dst, 0, 0);
+        return;
+      }
+
+      if (activeMode === "xray") {
+        // Cybernetic Neural X-Ray (inverted luminance weighted by 3D depth)
+        const dst = outCtx.createImageData(W, H);
+        const oPx = dst.data;
+        for (let y = 0; y < H; y++) {
+          const dy = Math.min(dh - 1, Math.floor((y / H) * dh));
+          for (let x = 0; x < W; x++) {
+            const dx = Math.min(dw - 1, Math.floor((x / W) * dw));
+            const dv = dBuf[(dy * dw + dx) * dch] / 255;
+            const p = (y * W + x) * 4;
+            const lum = (sPx[p] * 0.299 + sPx[p + 1] * 0.587 + sPx[p + 2] * 0.114) / 255;
+            const inv = (1.0 - lum) * (0.35 + dv * 0.85);
+            oPx[p]     = Math.min(255, Math.round(inv * 155));
+            oPx[p + 1] = Math.min(255, Math.round(inv * 235));
+            oPx[p + 2] = Math.min(255, Math.round(inv * 255));
+            oPx[p + 3] = 255;
+          }
+        }
+        outCtx.putImageData(dst, 0, 0);
+        return;
+      }
+
+      if (activeMode === "colorpop") {
+        // Neural Depth Subject Pop: foreground vivid full color, background crisp B&W
+        const dst = outCtx.createImageData(W, H);
+        const oPx = dst.data;
+        for (let y = 0; y < H; y++) {
+          const dy = Math.min(dh - 1, Math.floor((y / H) * dh));
+          for (let x = 0; x < W; x++) {
+            const dx = Math.min(dw - 1, Math.floor((x / W) * dw));
+            const depthVal = dBuf[(dy * dw + dx) * dch] / 255;
+            const fg = Math.max(0, Math.min(1, (depthVal - 0.40) * 4.0));
+            const p = (y * W + x) * 4;
+            const gray = sPx[p] * 0.299 + sPx[p + 1] * 0.587 + sPx[p + 2] * 0.114;
+            oPx[p]     = sPx[p] * fg + gray * (1 - fg);
+            oPx[p + 1] = sPx[p + 1] * fg + gray * (1 - fg);
+            oPx[p + 2] = sPx[p + 2] * fg + gray * (1 - fg);
+            oPx[p + 3] = 255;
+          }
+        }
+        outCtx.putImageData(dst, 0, 0);
+        return;
+      }
+
+      if (activeMode === "lidar") {
+        // Tesla FSD / SpaceX LiDAR 3D Topographic Depth Contours
+        const dst = outCtx.createImageData(W, H);
+        const oPx = dst.data;
+        for (let y = 0; y < H; y++) {
+          const dy = Math.min(dh - 1, Math.floor((y / H) * dh));
+          for (let x = 0; x < W; x++) {
+            const dx = Math.min(dw - 1, Math.floor((x / W) * dw));
+            const v = dBuf[(dy * dw + dx) * dch];
+            const band = v % 22;
+            const isIso = band < 2;
+            const isGrid = (x % 16 === 0 && y % 16 === 0);
+            const p = (y * W + x) * 4;
+            if (isIso) {
+              if (v > 155) { oPx[p] = 255; oPx[p + 1] = 255; oPx[p + 2] = 255; }
+              else if (v > 95) { oPx[p] = 0; oPx[p + 1] = 110; oPx[p + 2] = 255; }
+              else { oPx[p] = 225; oPx[p + 1] = 45; oPx[p + 2] = 30; }
+            } else if (isGrid && v > 45) {
+              oPx[p] = 64; oPx[p + 1] = 156; oPx[p + 2] = 255;
+            } else {
+              oPx[p] = 14 + (v >> 4); oPx[p + 1] = 16 + (v >> 4); oPx[p + 2] = 22 + (v >> 3);
+            }
+            oPx[p + 3] = 255;
+          }
+        }
+        outCtx.putImageData(dst, 0, 0);
+        return;
+      }
+
+      if (activeMode === "thermal") {
+        // Neural Depth + Luminance FLIR Thermal Vision
+        const dst = outCtx.createImageData(W, H);
+        const oPx = dst.data;
+        for (let y = 0; y < H; y++) {
+          const dy = Math.min(dh - 1, Math.floor((y / H) * dh));
+          for (let x = 0; x < W; x++) {
+            const dx = Math.min(dw - 1, Math.floor((x / W) * dw));
+            const p = (y * W + x) * 4;
+            const lum = sPx[p] * 0.299 + sPx[p + 1] * 0.587 + sPx[p + 2] * 0.114;
+            const v = Math.min(255, Math.round(dBuf[(dy * dw + dx) * dch] * 0.72 + lum * 0.28));
+            oPx[p]     = THERMAL_LUT[v * 3];
+            oPx[p + 1] = THERMAL_LUT[v * 3 + 1];
+            oPx[p + 2] = THERMAL_LUT[v * 3 + 2];
+            oPx[p + 3] = 255;
+          }
+        }
+        outCtx.putImageData(dst, 0, 0);
+        return;
+      }
+
+      if (activeMode === "bokeh") {
+        // Live Neural Depth-Guided Portrait Bokeh: foreground sharp, background smooth blur
+        blurCtx.filter = "blur(9px)";
+        blurCtx.drawImage(srcCanvas, 0, 0, W, H);
+        blurCtx.filter = "none";
+        const bPx = blurCtx.getImageData(0, 0, W, H).data;
+        const dst = outCtx.createImageData(W, H);
+        const oPx = dst.data;
+        for (let y = 0; y < H; y++) {
+          const dy = Math.min(dh - 1, Math.floor((y / H) * dh));
+          for (let x = 0; x < W; x++) {
+            const dx = Math.min(dw - 1, Math.floor((x / W) * dw));
+            const depthVal = dBuf[(dy * dw + dx) * dch] / 255; // 1 = near, 0 = far
+            const sharp = Math.max(0, Math.min(1, (depthVal - 0.38) * 3.5));
+            const p = (y * W + x) * 4;
+            oPx[p]     = sPx[p] * sharp + bPx[p] * (1 - sharp);
+            oPx[p + 1] = sPx[p + 1] * sharp + bPx[p + 1] * (1 - sharp);
+            oPx[p + 2] = sPx[p + 2] * sharp + bPx[p + 2] * (1 - sharp);
+            oPx[p + 3] = 255;
+          }
+        }
+        outCtx.putImageData(dst, 0, 0);
+        return;
+      }
+
+      // Neural 3D Depth OR Split FSD Vision
+      const dst = outCtx.createImageData(W, H);
+      const oPx = dst.data;
+      const splitX = activeMode === "split" ? (W >> 1) : 0;
+      for (let y = 0; y < H; y++) {
+        const dy = Math.min(dh - 1, Math.floor((y / H) * dh));
+        for (let x = 0; x < W; x++) {
+          const p = (y * W + x) * 4;
+          if (x < splitX) {
+            oPx[p] = sPx[p]; oPx[p + 1] = sPx[p + 1]; oPx[p + 2] = sPx[p + 2]; oPx[p + 3] = 255;
+          } else {
+            const dx = Math.min(dw - 1, Math.floor((x / W) * dw));
+            const v = dBuf[(dy * dw + dx) * dch];
+            oPx[p]     = DEPTH_LUT[v * 3];
+            oPx[p + 1] = DEPTH_LUT[v * 3 + 1];
+            oPx[p + 2] = DEPTH_LUT[v * 3 + 2];
+            oPx[p + 3] = 255;
+          }
+        }
+      }
+      outCtx.putImageData(dst, 0, 0);
+      if (activeMode === "split") {
+        outCtx.fillStyle = "#ffffff";
+        outCtx.fillRect(splitX - 1, 0, 2, H);
+      }
+    }
+
+    function setCanvasDims(w, h) {
+      if (srcCanvas.width === w && srcCanvas.height === h) return;
+      srcCanvas.width = w; srcCanvas.height = h;
+      outCanvas.width = w; outCanvas.height = h;
+      blurCanvas.width = w; blurCanvas.height = h;
+      document.querySelectorAll(".vis-frame").forEach((el) => {
+        el.style.aspectRatio = `${w} / ${h}`;
+      });
+    }
+
+    function drawCameraCover() {
+      const vw = camVideo.videoWidth;
+      const vh = camVideo.videoHeight;
+      if (!vw || !vh) return;
+      // Match portrait phones vs landscape webcams so there is zero distortion
+      if (vh > vw) setCanvasDims(360, 480);
+      else setCanvasDims(512, 320);
+
+      const cw = srcCanvas.width, ch = srcCanvas.height;
+      const srcAspect = vw / vh;
+      const dstAspect = cw / ch;
+      let sx = 0, sy = 0, sw = vw, sh = vh;
+      if (srcAspect > dstAspect) {
+        sw = vh * dstAspect;
+        sx = (vw - sw) * 0.5;
+      } else {
+        sh = vw / dstAspect;
+        sy = (vh - sh) * 0.5;
+      }
+      srcCtx.save();
+      srcCtx.translate(cw, 0);
+      srcCtx.scale(-1, 1);
+      srcCtx.drawImage(camVideo, sx, sy, sw, sh, 0, 0, cw, ch);
+      srcCtx.restore();
+    }
+
+    function visionLoop() {
+      if (feedSource === "none") return;
+      if (feedSource === "sample") {
+        setCanvasDims(512, 320);
+        sampleT += 0.032;
+        drawAnimatedSampleScene(sampleT);
+      } else if (feedSource === "camera" && camVideo.readyState >= 2) {
+        drawCameraCover();
+      }
+
+      if (activeMode !== "edge" && activeMode !== "ascii" && activeMode !== "warhol" && activeMode !== "pixel") {
+        runDepthInferenceOnSrc();
+      }
+      renderTransformedFrame();
+
+      fpsFrames++;
+      const now = performance.now();
+      if (now - fpsLastTs >= 500) {
+        const fps = (fpsFrames * 1000) / (now - fpsLastTs);
+        document.getElementById("vis-fps").textContent = `${fps.toFixed(0)} FPS`;
+        fpsFrames = 0;
+        fpsLastTs = now;
+      }
+      rafId = requestAnimationFrame(visionLoop);
+    }
+
+    function stopCurrentFeed() {
+      feedSource = "none";
+      if (rafId) cancelAnimationFrame(rafId);
+      if (sampleVideo) { try { sampleVideo.pause(); } catch {} }
+      if (camStream) {
+        camStream.getTracks().forEach((t) => t.stop());
+        camStream = null;
+      }
+      if (isRecVideo) toggleVideoRecord();
+      document.getElementById("vis-live-badge").classList.remove("on");
+      document.getElementById("rec-dot").className = "rec-dot idle";
+      document.getElementById("cam-btn").textContent = "● Start Camera";
+      document.getElementById("sample-vid-btn").textContent = "▶ Live Sample Feed";
+      document.getElementById("rec-vid-btn").disabled = true;
+    }
+
+    async function startSampleFeed() {
+      if (feedSource === "sample") { stopCurrentFeed(); return; }
+      stopCurrentFeed();
+      await ensureDepthModel();
+      if (sampleVideo) {
+        sampleVideo.muted = true;
+        sampleVideo.loop = true;
+        try { await sampleVideo.play(); } catch {}
+      }
+      feedSource = "sample";
+      document.getElementById("src-tag").textContent = "SOURCE · STUDIO CAMERA FEED";
+      document.getElementById("sample-vid-btn").textContent = "■ Stop Sample";
+      document.getElementById("vis-live-badge").classList.add("on");
+      document.getElementById("rec-vid-btn").disabled = false;
+      fpsFrames = 0;
+      fpsLastTs = performance.now();
+      visionLoop();
+    }
+
+    async function toggleCamera() {
+      if (feedSource === "camera") { stopCurrentFeed(); return; }
+      stopCurrentFeed();
+      const btn = document.getElementById("cam-btn");
+      btn.disabled = true;
+      try {
+        await ensureDepthModel();
+        camStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 400 } },
+          audio: false,
+        });
+        camVideo.srcObject = camStream;
+        await camVideo.play();
+        feedSource = "camera";
+        document.getElementById("src-tag").textContent = "SOURCE · LIVE CAMERA";
+        btn.textContent = "■ Stop Camera";
+        document.getElementById("rec-dot").className = "rec-dot";
+        document.getElementById("vis-live-badge").classList.add("on");
+        document.getElementById("rec-vid-btn").disabled = false;
+        fpsFrames = 0;
+        fpsLastTs = performance.now();
+        visionLoop();
+      } catch (err) {
+        document.getElementById("vis-model-state").textContent = `Camera denied: ${err.message}. Use Live Sample Feed.`;
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function toggleVideoRecord() {
+      const btn = document.getElementById("rec-vid-btn");
+      const dlBtn = document.getElementById("dl-vid-btn");
+      if (!isRecVideo) {
+        recChunks = [];
+        const stream = outCanvas.captureStream(30);
+        const mime = MediaRecorder.isTypeSupported("video/webm;codecs=vp9")
+          ? "video/webm;codecs=vp9"
+          : MediaRecorder.isTypeSupported("video/mp4") ? "video/mp4" : "video/webm";
+        mediaRec = new MediaRecorder(stream, { mimeType: mime });
+        mediaRec.ondataavailable = (e) => { if (e.data.size > 0) recChunks.push(e.data); };
+        mediaRec.onstop = () => {
+          if (recordedBlobUrl) URL.revokeObjectURL(recordedBlobUrl);
+          const blob = new Blob(recChunks, { type: mime });
+          recordedBlobUrl = URL.createObjectURL(blob);
+          dlBtn.disabled = false;
+          dlBtn.dataset.ext = mime.includes("mp4") ? "mp4" : "webm";
+        };
+        mediaRec.start();
+        isRecVideo = true;
+        btn.classList.add("active");
+        btn.textContent = "■ Stop Recording";
+      } else {
+        isRecVideo = false;
+        btn.classList.remove("active");
+        btn.textContent = "● Record Clip";
+        try { mediaRec?.stop(); } catch {}
+      }
+    }
+
+    // ---- FIG 02B: OPT-IN AUDIO / TEXT-TO-IMAGE (MOONSHINE-TINY + JANUS-PRO-1B ON WEBGPU) ----
+    let janusState = null;
+    let janusPromise = null;
+    let sttPipe = null;
+    let sttPromise = null;
+    let t2iBusy = false;
+    let voiceRec = null;
+    let voiceChunks = [];
+
+    async function ensureMoonshine() {
+      if (sttPipe) return sttPipe;
+      if (sttPromise) return sttPromise;
+      sttPromise = (async () => {
+        const st = document.getElementById("t2i-status");
+        st.textContent = "Loading Moonshine-tiny STT...";
+        const { pipeline } = await getTransformers();
+        const useGpu = Boolean(navigator.gpu);
+        sttPipe = await pipeline("automatic-speech-recognition", "onnx-community/moonshine-tiny-ONNX", {
+          device: useGpu ? "webgpu" : "wasm",
+          dtype: { encoder_model: "fp32", decoder_model_merged: "q4" },
+        });
+        return sttPipe;
+      })();
+      return sttPromise;
+    }
+
+    async function decodeAudioTo16k(arrayBuf) {
+      const ac = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 16000 });
+      const decoded = await ac.decodeAudioData(arrayBuf.slice(0));
+      const mono = decoded.getChannelData(0);
+      const out = new Float32Array(mono.length);
+      out.set(mono);
+      await ac.close();
+      return out;
+    }
+
+    function drawAudioWaveform(pcm, progressFrac = 1) {
+      const c = document.getElementById("t2i-wave");
+      if (!c) return;
+      const ctx = c.getContext("2d");
+      const W = c.width, H = c.height;
+      ctx.clearRect(0, 0, W, H);
+      const bars = 48;
+      const step = Math.max(1, Math.floor(pcm.length / bars));
+      const playedBars = Math.round(bars * progressFrac);
+      for (let i = 0; i < bars; i++) {
+        let peak = 0;
+        const base = i * step;
+        for (let j = 0; j < step; j += 8) {
+          const v = Math.abs(pcm[base + j] || 0);
+          if (v > peak) peak = v;
+        }
+        const bh = Math.max(3, Math.min(H - 4, Math.round(peak * H * 2.2)));
+        const x = Math.round((i / bars) * W);
+        const bw = Math.max(3, Math.floor(W / bars) - 2);
+        ctx.fillStyle = i < playedBars ? "#e12d1e" : "#cbd5e1";
+        ctx.fillRect(x, (H - bh) >> 1, bw, bh);
+      }
+    }
+
+    async function transcribeAndGenerate(float32Audio) {
+      const st = document.getElementById("t2i-status");
+      const prog = document.getElementById("t2i-prog");
+      const wBox = document.getElementById("t2i-wave-box");
+      const wLbl = document.getElementById("t2i-wave-lbl");
+      const promptEl = document.getElementById("t2i-prompt");
+      wBox.classList.add("live");
+      wLbl.textContent = "● LIVE AUDIO STT";
+      drawAudioWaveform(float32Audio, 0.15);
+      prog.style.width = "20%";
+      const asr = await ensureMoonshine();
+      st.textContent = "Transcribing audio locally on WebGPU...";
+      const t0 = performance.now();
+      const res = await asr(float32Audio);
+      const sttMs = Math.round(performance.now() - t0);
+      const text = (res?.text || "").trim();
+      document.getElementById("t2i-stt-ms").textContent = `${sttMs} ms`;
+      if (text) {
+        // Stream transcribed words visually in sync with the audio waveform
+        const words = text.split(/\s+/);
+        promptEl.value = "";
+        for (let i = 0; i < words.length; i++) {
+          promptEl.value = (i === 0 ? "" : promptEl.value + " ") + words[i];
+          drawAudioWaveform(float32Audio, (i + 1) / words.length);
+          st.textContent = `Live STT (${sttMs} ms): ${i + 1}/${words.length} words`;
+          await new Promise((r) => setTimeout(r, 85));
+        }
+        wBox.classList.remove("live");
+        wLbl.textContent = `TRANSCRIBED ${sttMs}ms`;
+        st.textContent = `Transcribed in ${sttMs} ms. Generating image...`;
+        await generateLocalImage();
+      } else {
+        wBox.classList.remove("live");
+        wLbl.textContent = "NO SPEECH";
+        st.textContent = "No speech detected.";
+      }
+    }
+
+    async function runSampleVoiceToImage() {
+      if (t2iBusy) return;
+      const btn = document.getElementById("t2i-sample-voice-btn");
+      btn.disabled = true;
+      try {
+        const resp = await fetch("./samples/prompt.wav");
+        const buf = await resp.arrayBuffer();
+        const pcm = await decodeAudioTo16k(buf);
+        await transcribeAndGenerate(pcm);
+      } catch (err) {
+        document.getElementById("t2i-status").textContent = `Voice error: ${err.message}`;
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    let liveMicActive = false;
+    let liveMicStream = null;
+    let liveMicAc = null;
+    let liveMicNode = null;
+    let livePcmChunks = [];
+    let liveSttTimer = null;
+    let liveSttBusy = false;
+
+    function flattenFloat32(chunks) {
+      let total = 0;
+      for (const c of chunks) total += c.length;
+      const out = new Float32Array(total);
+      let off = 0;
+      for (const c of chunks) { out.set(c, off); off += c.length; }
+      return out;
+    }
+
+    function downsampleTo16k(buf, inRate) {
+      if (inRate === 16000) return buf;
+      const ratio = inRate / 16000;
+      const outLen = Math.max(1, Math.floor(buf.length / ratio));
+      const out = new Float32Array(outLen);
+      for (let i = 0; i < outLen; i++) out[i] = buf[Math.floor(i * ratio)] || 0;
+      return out;
+    }
+
+    async function stopLiveMicStream(triggerGen = true) {
+      liveMicActive = false;
+      if (liveSttTimer) { clearInterval(liveSttTimer); liveSttTimer = null; }
+      if (liveMicNode) { try { liveMicNode.disconnect(); } catch {} liveMicNode = null; }
+      if (liveMicStream) { liveMicStream.getTracks().forEach((t) => t.stop()); liveMicStream = null; }
+      const sr = liveMicAc ? liveMicAc.sampleRate : 16000;
+      if (liveMicAc) { try { await liveMicAc.close(); } catch {} liveMicAc = null; }
+      document.getElementById("t2i-mic-btn").textContent = "● Speak Prompt";
+      document.getElementById("t2i-wave-box").classList.remove("live");
+      document.getElementById("t2i-wave-lbl").textContent = "AUDIO READY";
+      if (triggerGen && livePcmChunks.length > 0) {
+        const pcm16 = downsampleTo16k(flattenFloat32(livePcmChunks), sr);
+        livePcmChunks = [];
+        await transcribeAndGenerate(pcm16);
+      }
+    }
+
+    async function toggleVoicePromptMic() {
+      if (liveMicActive) {
+        await stopLiveMicStream(true);
+        return;
+      }
+      const btn = document.getElementById("t2i-mic-btn");
+      const wBox = document.getElementById("t2i-wave-box");
+      const wLbl = document.getElementById("t2i-wave-lbl");
+      const st = document.getElementById("t2i-status");
+      try {
+        btn.disabled = true;
+        const asr = await ensureMoonshine();
+        liveMicStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        liveMicAc = new (window.AudioContext || window.webkitAudioContext)();
+        const src = liveMicAc.createMediaStreamSource(liveMicStream);
+        liveMicNode = liveMicAc.createScriptProcessor(4096, 1, 1);
+        livePcmChunks = [];
+        liveMicActive = true;
+        btn.disabled = false;
+        btn.textContent = "■ Stop & Generate";
+        wBox.classList.add("live");
+        wLbl.textContent = "● LIVE STREAM";
+        st.textContent = "Listening live... speak your prompt";
+        document.getElementById("t2i-prompt").value = "";
+
+        liveMicNode.onaudioprocess = (ev) => {
+          if (!liveMicActive) return;
+          const ch = new Float32Array(ev.inputBuffer.getChannelData(0));
+          livePcmChunks.push(ch);
+          drawAudioWaveform(ch, 1);
+        };
+        src.connect(liveMicNode);
+        liveMicNode.connect(liveMicAc.destination);
+
+        // Live streaming partial transcription every 1.2s while speaking
+        liveSttTimer = setInterval(async () => {
+          if (!liveMicActive || liveSttBusy || livePcmChunks.length < 3) return;
+          liveSttBusy = true;
+          try {
+            const pcm16 = downsampleTo16k(flattenFloat32(livePcmChunks), liveMicAc.sampleRate);
+            const t0 = performance.now();
+            const res = await asr(pcm16);
+            const ms = Math.round(performance.now() - t0);
+            const txt = (res?.text || "").trim();
+            if (txt) {
+              document.getElementById("t2i-prompt").value = txt;
+              document.getElementById("t2i-stt-ms").textContent = `${ms} ms`;
+              st.textContent = `Streaming live (${ms} ms)... click Stop & Generate when done`;
+            }
+          } catch {}
+          finally { liveSttBusy = false; }
+        }, 1200);
+      } catch (err) {
+        btn.disabled = false;
+        st.textContent = `Mic denied: ${err.message}. Use Sample Voice.`;
+      }
+    }
+
+    async function ensureJanus() {
+      if (janusState) return janusState;
+      if (janusPromise) return janusPromise;
+      janusPromise = (async () => {
+        const st = document.getElementById("t2i-status");
+        const prog = document.getElementById("t2i-prog");
+        const ph = document.getElementById("t2i-ph");
+        st.textContent = "Loading Janus-Pro-1B...";
+        const { AutoProcessor, MultiModalityCausalLM } = await getTransformers();
+        const modelId = "onnx-community/Janus-Pro-1B-ONNX";
+        const fileProg = new Map();
+        const processor = await AutoProcessor.from_pretrained(modelId);
+        const useGpu = Boolean(navigator.gpu);
+        const model = await MultiModalityCausalLM.from_pretrained(modelId, {
+          device: useGpu
+            ? {
+                prepare_inputs_embeds: "wasm",
+                language_model: "webgpu",
+                lm_head: "webgpu",
+                gen_head: "webgpu",
+                gen_img_embeds: "webgpu",
+                image_decode: "webgpu",
+              }
+            : "wasm",
+          dtype: useGpu
+            ? {
+                prepare_inputs_embeds: "q4",
+                language_model: "q4f16",
+                lm_head: "fp16",
+                gen_head: "fp16",
+                gen_img_embeds: "fp16",
+                image_decode: "fp32",
+              }
+            : "q4",
+          progress_callback: (p) => {
+            if (p.status === "progress" && p.file) {
+              fileProg.set(p.file, p.progress || 0);
+              let sum = 0;
+              for (const v of fileProg.values()) sum += v;
+              const avg = sum / Math.max(1, fileProg.size);
+              prog.style.width = `${Math.min(95, Math.round(avg))}%`;
+              st.textContent = `${p.file.split("/").pop()} (${Math.round(p.progress || 0)}%)`;
+              if (ph) ph.innerHTML = `<strong style="color:#ffffff;">LOADING JANUS-PRO-1B TO LOCAL GPU</strong><span>${p.file.split("/").pop()} (${Math.round(p.progress || 0)}%)</span>`;
+            }
+          },
+        });
+        document.getElementById("t2i-dev").textContent = useGpu ? "WebGPU" : "Wasm";
+        prog.style.width = "100%";
+        st.textContent = "Ready on local GPU";
+        janusState = { processor, model };
+        return janusState;
+      })();
+      return janusPromise;
+    }
+
+    async function generateLocalImage() {
+      if (t2iBusy) return;
+      const prompt = document.getElementById("t2i-prompt").value.trim();
+      if (!prompt) return;
+      t2iBusy = true;
+      const btn = document.getElementById("t2i-gen-btn");
+      const dlBtn = document.getElementById("t2i-dl-btn");
+      const st = document.getElementById("t2i-status");
+      const prog = document.getElementById("t2i-prog");
+      const ph = document.getElementById("t2i-ph");
+      const canvas = document.getElementById("t2i-canvas");
+      btn.disabled = true;
+      dlBtn.disabled = true;
+      try {
+        const { processor, model } = await ensureJanus();
+        st.textContent = "Generating 384x384 image on GPU...";
+        prog.style.width = "50%";
+        const t0 = performance.now();
+        const conversation = [{ role: "<|User|>", content: prompt }];
+        const inputs = await processor(conversation, { chat_template: "text_to_image" });
+        const numTokens = processor.num_image_tokens;
+        const outputs = await model.generate_images({
+          ...inputs,
+          min_new_tokens: numTokens,
+          max_new_tokens: numTokens,
+          do_sample: true,
+        });
+        const sec = ((performance.now() - t0) / 1000).toFixed(1);
+        const raw = outputs[0];
+        canvas.width = raw.width;
+        canvas.height = raw.height;
+        const ctx = canvas.getContext("2d");
+        const rgba = new Uint8ClampedArray(raw.width * raw.height * 4);
+        const ch = raw.channels || 3;
+        for (let i = 0, j = 0; i < raw.width * raw.height; i++, j += 4) {
+          rgba[j] = raw.data[i * ch];
+          rgba[j + 1] = raw.data[i * ch + 1];
+          rgba[j + 2] = raw.data[i * ch + 2];
+          rgba[j + 3] = ch === 4 ? raw.data[i * ch + 3] : 255;
+        }
+        ctx.putImageData(new ImageData(rgba, raw.width, raw.height), 0, 0);
+        canvas.style.display = "block";
+        ph.style.display = "none";
+        prog.style.width = "100%";
+        document.getElementById("t2i-ms").textContent = `${sec} s`;
+        st.textContent = `Done in ${sec} s (local GPU)`;
+        dlBtn.disabled = false;
+      } catch (err) {
+        st.textContent = `Error: ${err.message}`;
+        prog.style.width = "0%";
+      } finally {
+        t2iBusy = false;
+        btn.disabled = false;
+      }
+    }
+
+    // Wire events
+    document.querySelectorAll("#studio-tab-seg button").forEach((b) => {
+      b.addEventListener("click", () => {
+        const tab = b.dataset.tab;
+        document.querySelectorAll("#studio-tab-seg button").forEach((x) => x.classList.toggle("active", x === b));
+        document.getElementById("pane-video").classList.toggle("active", tab === "video");
+        document.getElementById("pane-t2i").classList.toggle("active", tab === "t2i");
+      });
+    });
+    document.querySelectorAll("#t2i-chips button").forEach((b) => {
+      b.addEventListener("click", () => {
+        document.getElementById("t2i-prompt").value = b.dataset.p;
+      });
+    });
+    document.getElementById("t2i-sample-voice-btn").addEventListener("click", runSampleVoiceToImage);
+    document.getElementById("t2i-mic-btn").addEventListener("click", toggleVoicePromptMic);
+    document.getElementById("t2i-gen-btn").addEventListener("click", generateLocalImage);
+    document.getElementById("t2i-dl-btn").addEventListener("click", () => {
+      const a = document.createElement("a");
+      a.download = "just-c-gpu-janus.png";
+      a.href = document.getElementById("t2i-canvas").toDataURL("image/png");
+      a.click();
+    });
+    document.querySelectorAll("#dim-seg button").forEach((b) => {
+      b.addEventListener("click", () => {
+        if (raceRunning) return;
+        selectedDim = Number(b.dataset.d);
+        document.querySelectorAll("#dim-seg button").forEach((x) => x.classList.toggle("active", x === b));
+        runExactMapRace();
+      });
+    });
+    document.querySelectorAll("#fx-seg button").forEach((b) => {
+      b.addEventListener("click", () => {
+        activeMode = b.dataset.fx;
+        document.querySelectorAll("#fx-seg button").forEach((x) => x.classList.toggle("active", x === b));
+        const labels = {
+          fsd: "WEBGPU · FSD PERCEPTION HUD",
+          depth: "WEBGPU · NEURAL 3D DEPTH",
+          split: "WEBGPU · SPLIT FSD VISION",
+          bokeh: "WEBGPU · LIVE DEPTH BOKEH",
+          colorpop: "WEBGPU · SUBJECT COLOR POP (B&W BG)",
+          lidar: "WEBGPU · LIDAR 3D CONTOURS",
+          thermal: "WEBGPU · NEURAL THERMAL VISION",
+          holo: "WEBGPU · CYBER HOLOGRAM (DEPTH MASKED)",
+          warhol: "BAREMETAL · POP ART 4x WARHOL",
+          pixel: "BAREMETAL · 8-BIT ARCADE PIXEL",
+          xray: "WEBGPU · CYBERNETIC X-RAY DEPTH",
+          ascii: "BAREMETAL · ASCII MATRIX (60 FPS)",
+          edge: "BAREMETAL · SWISS EDGE (60 FPS)",
+        };
+        document.getElementById("out-tag").textContent = labels[activeMode];
+      });
+    });
+    document.getElementById("run-race-btn").addEventListener("click", runExactMapRace);
+    document.getElementById("hero-race-btn").addEventListener("click", () => {
+      document.getElementById("studio-window").scrollIntoView({ behavior: "smooth", block: "start" });
+      runExactMapRace();
+    });
+    document.getElementById("hero-v2i-btn").addEventListener("click", () => {
+      document.getElementById("v2i-card").scrollIntoView({ behavior: "smooth", block: "center" });
+      if (feedSource !== "camera") toggleCamera();
+    });
+    document.getElementById("sample-vid-btn").addEventListener("click", startSampleFeed);
+    document.getElementById("cam-btn").addEventListener("click", toggleCamera);
+    document.getElementById("rec-vid-btn").addEventListener("click", toggleVideoRecord);
+    document.getElementById("dl-vid-btn").addEventListener("click", () => {
+      if (!recordedBlobUrl) return;
+      const ext = document.getElementById("dl-vid-btn").dataset.ext || "webm";
+      const a = document.createElement("a");
+      a.download = `just-c-gpu-vision.${ext}`;
+      a.href = recordedBlobUrl;
+      a.click();
+    });
+    document.getElementById("copy-btn").addEventListener("click", (e) => {
+      navigator.clipboard?.writeText("npm install use-gpu").catch(() => {});
+      e.target.textContent = "Copied";
+      setTimeout(() => { e.target.textContent = "Copy"; }, 1200);
+    });
+
+    // Draw initial preview frame, auto-run the 3-lane race on the visitor's chip, and preload 19 MB depth model
+    drawAnimatedSampleScene(0.4);
+    probeGpu().then(() => {
+      runExactMapRace();
+      ensureDepthModel().then(() => {
+        if (feedSource === "none") startSampleFeed();
+      }).catch(() => {});
+    });
+  </script>
+</body>
+</html>

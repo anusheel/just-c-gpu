@@ -1,0 +1,7 @@
+{
+  "name": "just-c-gpu",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Not object oriented, just C and your GPU: OOP JS -> 7.6 KB pure C11 Wasm SIMD -> use-gpu WebGPU + 19 MB live 3D depth camera & local voice-to-image ($0 server).",
+  "license": "MIT"
+}
